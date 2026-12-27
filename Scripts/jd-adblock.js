@@ -4,7 +4,7 @@
  *
  * 覆盖接口（https://api.m.jd.com/client.action?functionId=...）：
  *   1. start / queryMaterialAdverts : 清除开屏广告素材与展示次数
- *   2. welcomeHome                  : 移除首页右上角轮换推广小模块（promotionTabs，如亲子陪伴/秒杀直降/缴水电费等）
+ *   2. welcomeHome                  : 移除首页右上角轮换推广小模块（promotionTabs）及首页中部图标/卡片/大促横幅（dynamicIcon / hybrid）
  *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」NPS 悬浮框（floatLayer）
  *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
  *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
@@ -13,6 +13,7 @@
  * 模块参数（通过 $argument 传入）：
  *   - removeSplash=true|false       (默认 true)  是否屏蔽开屏广告
  *   - removeHomeTopRight=true|false (默认 true)  是否移除首页右上角推广小模块
+ *   - removeHomeMiddle=true|false   (默认 true)  是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅）
  *   - removeMySurvey=true|false     (默认 true)  是否移除「我的」页面调研悬浮框
  *   - muteGuangTab=true|false       (默认 true)  是否静音底部工具栏「逛」模块（关红点/角标/动效/预加载）
  *   - debug=true|false              (默认 false) 是否在 Surge 日志中输出净化详情
@@ -27,6 +28,7 @@ if (!rawBody) {
   const args = parseArgs(typeof $argument === 'string' ? $argument : '');
   const REMOVE_SPLASH = args.removeSplash !== false;
   const REMOVE_HOME_TOP_RIGHT = args.removeHomeTopRight !== false;
+  const REMOVE_HOME_MIDDLE = args.removeHomeMiddle !== false;
   const REMOVE_MY_SURVEY = args.removeMySurvey !== false;
   const MUTE_GUANG_TAB = args.muteGuangTab !== false;
   const DEBUG = args.debug === true;
@@ -43,7 +45,7 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'welcomeHome') {
-      if (REMOVE_HOME_TOP_RIGHT && cleanWelcomeHome(obj, stats)) {
+      if ((REMOVE_HOME_TOP_RIGHT || REMOVE_HOME_MIDDLE) && cleanWelcomeHome(obj, stats, REMOVE_HOME_TOP_RIGHT, REMOVE_HOME_MIDDLE)) {
         modified = true;
       }
     } else if (functionId === 'personinfoBusiness') {
@@ -148,12 +150,12 @@ function cleanStartAd(obj, stats) {
 }
 
 /**
- * 2. 清除首页右上角推广轮换小模块（welcomeHome.promotionTabs）
+ * 2. 清除首页右上角推广轮换小模块（promotionTabs）及首页中部图标/推广卡片（dynamicIcon / hybrid）
  */
-function cleanWelcomeHome(obj, stats) {
+function cleanWelcomeHome(obj, stats, removeTopRight, removeMiddle) {
   let changed = false;
 
-  if (obj.promotionTabs) {
+  if (removeTopRight && obj.promotionTabs) {
     const count =
       obj.promotionTabs.content && Array.isArray(obj.promotionTabs.content.data)
         ? obj.promotionTabs.content.data.length
@@ -161,6 +163,23 @@ function cleanWelcomeHome(obj, stats) {
     delete obj.promotionTabs;
     stats.push('removed welcomeHome.promotionTabs(' + count + ')');
     changed = true;
+  }
+
+  if (removeMiddle && Array.isArray(obj.floorList)) {
+    const removedTypes = [];
+    const filtered = obj.floorList.filter(function (floor) {
+      if (!floor || typeof floor !== 'object') return true;
+      if (floor.type === 'dynamicIcon' || floor.type === 'hybrid') {
+        removedTypes.push(floor.type + ':' + (floor.floorId || ''));
+        return false;
+      }
+      return true;
+    });
+    if (filtered.length !== obj.floorList.length) {
+      obj.floorList = filtered;
+      stats.push('removed welcomeHome.floors(' + removedTypes.join(',') + ')');
+      changed = true;
+    }
   }
 
   return changed;
