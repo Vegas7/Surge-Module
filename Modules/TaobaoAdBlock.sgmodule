@@ -20,11 +20,8 @@ AND,((DOMAIN,acs.m.taobao.com),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,ifs.tanx.com,REJECT
 
 [Script]
-# 仅针对淘宝 UA：将 amdc.m.taobao.com 回退至直连 IP AMDC（避免与高德地图等模块脚本冲突）并剥离 zstd
+# 仅针对淘宝 UA 拦截 AMDC 调度（域名与直连 IP），阻止下发裸 IP / 0-RTT / HTTP3 / tunnel（不干扰高德地图/支付宝等）
 Taobao-AMDC-Req = type=http-request,pattern=^https?:\/\/[^\/]+\/amdc\/mobileDispatch,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=debug={{{debug}}},timeout=10
-
-# 仅针对淘宝 UA：在保留真实 secData 的前提下，将 guide-acs / trade-acs / acs 降级为纯 HTTPS 通道（移除 0-RTT/HTTP3/tunnel）
-Taobao-AMDC-Resp = type=http-response,pattern=^https?:\/\/(?:\d{1,3}\.){3}\d{1,3}\/amdc\/mobileDispatch,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=debug={{{debug}}},timeout=10
 
 # 剥离 MTOP 请求头的 zstd 编码，确保 Surge 自动解压 gzip 明文给响应脚本处理
 Taobao-Strip-Zstd = type=http-request,pattern=^https:\/\/(guide-acs|trade-acs|acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.(splash\.awesome\.get|newface\.awesome\.(newget|get))|guge\.guangguang\.redpoint|taobao\.upp\.service\.gateway|taobao\.reborn\.mclaren\.stream)\/,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=debug={{{debug}}},timeout=10
