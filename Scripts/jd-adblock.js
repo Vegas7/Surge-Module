@@ -9,6 +9,7 @@
  *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
  *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
  *   6. getBubbleInfo                : 关闭底部导航栏红点与角标气泡开关
+ *   7. msgConfig / uniformRecommend : 移除「消息」页面底部可上下拉的商品推荐抽屉（精准识别 source=101 / recommend_message_tab，不影响其他页面）
  *
  * 模块参数（通过 $argument 传入）：
  *   - removeSplash=true|false       (默认 true)  是否屏蔽开屏广告
@@ -16,6 +17,7 @@
  *   - removeHomeMiddle=true|false   (默认 true)  是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅）
  *   - removeMySurvey=true|false     (默认 true)  是否移除「我的」页面调研悬浮框
  *   - muteGuangTab=true|false       (默认 true)  是否静音底部工具栏「逛」模块（关红点/角标/动效/预加载）
+ *   - removeMsgRecommend=true|false (默认 true)  是否移除「消息」页面底部可上下拉的推荐内容
  *   - debug=true|false              (默认 false) 是否在 Surge 日志中输出净化详情
  */
 
@@ -31,6 +33,7 @@ if (!rawBody) {
   const REMOVE_HOME_MIDDLE = args.removeHomeMiddle !== false;
   const REMOVE_MY_SURVEY = args.removeMySurvey !== false;
   const MUTE_GUANG_TAB = args.muteGuangTab !== false;
+  const REMOVE_MSG_RECOMMEND = args.removeMsgRecommend !== false;
   const DEBUG = args.debug === true;
 
   try {
@@ -62,6 +65,14 @@ if (!rawBody) {
       }
     } else if (functionId === 'getBubbleInfo') {
       if (MUTE_GUANG_TAB && cleanBubbleInfo(obj, stats)) {
+        modified = true;
+      }
+    } else if (functionId === 'msgConfig') {
+      if (REMOVE_MSG_RECOMMEND && cleanMsgConfig(obj, stats)) {
+        modified = true;
+      }
+    } else if (functionId === 'uniformRecommend') {
+      if (REMOVE_MSG_RECOMMEND && cleanMsgUniformRecommend(obj, stats)) {
         modified = true;
       }
     }
@@ -345,4 +356,74 @@ function cleanBubbleInfo(obj, stats) {
 
   if (changed) stats.push('disabled getBubbleInfo redPoint/angle');
   return changed;
+}
+
+/**
+ * 7a. 关闭「消息」页面底部吸底推荐抽屉开关（msgConfig）
+ */
+function cleanMsgConfig(obj, stats) {
+  if (!obj || !obj.abtestResultMap || typeof obj.abtestResultMap !== 'object') return false;
+  let changed = false;
+  const map = obj.abtestResultMap;
+
+  if (map.feedStickyBottom && map.feedStickyBottom.result) {
+    if (map.feedStickyBottom.result.hitFeedStickyBottom !== '0') {
+      map.feedStickyBottom.result.hitFeedStickyBottom = '0';
+      map.feedStickyBottom.label = 'base';
+      changed = true;
+      stats.push('disabled msgConfig.feedStickyBottom');
+    }
+  }
+  if (map.feedHeightTest && map.feedHeightTest.result) {
+    if (map.feedHeightTest.result.feedHeight !== '0') {
+      map.feedHeightTest.result.feedHeight = '0';
+      changed = true;
+      stats.push('zeroed msgConfig.feedHeightTest');
+    }
+  }
+
+  return changed;
+}
+
+/**
+ * 7b. 清空「消息」页面底部推荐流数据（uniformRecommend，仅匹配消息中心 source=101 / recommend_message_tab）
+ */
+function isMessageCenterRecommend(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  if (Array.isArray(obj.tabs)) {
+    for (let i = 0; i < obj.tabs.length; i++) {
+      const t = obj.tabs[i];
+      if (!t || typeof t !== 'object') continue;
+      if (t.source === 101 || t.source === '101') return true;
+      if (typeof t.spmId === 'string' && t.spmId.indexOf('a0121.b000130.') === 0) return true;
+    }
+  }
+  if (obj.tabTnInfo && typeof obj.tabTnInfo === 'object') {
+    const keys = Object.keys(obj.tabTnInfo);
+    for (let i = 0; i < keys.length; i++) {
+      const info = obj.tabTnInfo[keys[i]];
+      if (
+        info &&
+        typeof info.fullGroupVersionCode === 'string' &&
+        info.fullGroupVersionCode.indexOf('recommend_message_tab') !== -1
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function cleanMsgUniformRecommend(obj, stats) {
+  if (!isMessageCenterRecommend(obj)) return false;
+
+  const beforeWares = Array.isArray(obj.wareInfoList) ? obj.wareInfoList.length : 0;
+  const beforeTabs = Array.isArray(obj.tabs) ? obj.tabs.length : 0;
+  obj.wareInfoList = [];
+  obj.tabs = [];
+  if (obj.tabTnInfo) delete obj.tabTnInfo;
+  if (obj.title) delete obj.title;
+  if (obj.dmTitle) delete obj.dmTitle;
+  stats.push('cleared msg uniformRecommend(wares:' + beforeWares + ',tabs:' + beforeTabs + ')');
+  return true;
 }

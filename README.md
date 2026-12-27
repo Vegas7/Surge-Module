@@ -42,6 +42,7 @@
   - 清除京东开屏广告（`start` / `queryMaterialAdverts`）。
   - 移除首页右上角轮换推广小模块（`welcomeHome` 中的 `promotionTabs`），并移除首页中部图标栏与推广卡片（`dynamicIcon` 图标栏、`hybrid` 国家补贴/品质生活/9.9包邮/直播/大促横幅），保留顶部导航、搜索栏、分类栏与下方商品瀑布流。
   - 移除「我的」页面「邀您来调研」NPS 悬浮框（`personinfoBusiness` 中的 `floatLayer`）。
+  - 移除「消息」页面底部可上下拉的商品推荐抽屉（关闭 `msgConfig` 中的 `feedStickyBottom` 并清空消息中心专属的 `uniformRecommend` 推荐流，不影响其他页面）。
   - 彻底静音底部工具栏「逛」模块：在保留 5 格原生底栏（避免客户端回退默认配置）的前提下，关闭 `readCustomSurfaceList` 中 `find` 的角标/推广素材/动效，并清理 `cornerCarousel` 轮播预加载与 `getBubbleInfo` 红点气泡。
   - 阻断京东 `api.m.jd.com:443` 非标准 HTTPS 私有 TCP 隧道、QUIC、HTTPDNS（`dns.jd.com` / `httpdns.jdcloud.com` / `101.124.19.122`）及 DSP 广告追踪域名（`im-x.jd.com` 等），仅需对 `api.m.jd.com` 单域名开启 MITM。
-  - 可选模块参数：`removeSplash`、`removeHomeTopRight`、`removeHomeMiddle`、`removeMySurvey`、`muteGuangTab`（默认均 `true`）、`debug`（默认 `false`）。
+  - 可选模块参数：`removeSplash`、`removeHomeTopRight`、`removeHomeMiddle`、`removeMySurvey`、`muteGuangTab`、`removeMsgRecommend`（默认均 `true`）、`debug`（默认 `false`）。
