@@ -10,9 +10,8 @@
 # 阻断京东 api.m.jd.com:443 上的非 HTTPS 私有加密长连接，强制回退标准 HTTPS 以便 MITM 净化
 AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-# 阻断京东走 HTTP/3 (QUIC)，确保 HTTPS 流量可被 MITM 解密
-AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,jd.com)),REJECT-NO-DROP
-AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,360buyimg.com)),REJECT-NO-DROP
+# 阻断京东 api.m.jd.com 走 HTTP/3 (QUIC)，确保 HTTPS 流量可被 MITM 解密（不限制 360buyimg.com 等图片 CDN）
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,api.m.jd.com)),REJECT-NO-DROP
 # 拦截京东内置 HTTPDNS 及其无 SNI 裸 IP 节点，强制使用标准系统 DNS
 DOMAIN,dns.jd.com,REJECT
 DOMAIN,httpdns.jdcloud.com,REJECT
@@ -26,7 +25,7 @@ DOMAIN,janapi.jd.com,REJECT
 
 [Script]
 # 净化京东开屏、首页推广、我的调研悬浮框、消息底部推荐抽屉及底部「逛」角标/红点/预加载
-JD-AdBlock = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(start|queryMaterialAdverts|welcomeHome|personinfoBusiness|readCustomSurfaceList|cornerCarousel|getBubbleInfo|basicConfig|msgConfig|uniformRecommend[0-9a-zA-Z_]*)(&|$),requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/jd-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeTopRight={{{removeHomeTopRight}}}&removeHomeMiddle={{{removeHomeMiddle}}}&removeMySurvey={{{removeMySurvey}}}&removeMyPromo={{{removeMyPromo}}}&removeMyRecommend={{{removeMyRecommend}}}&muteGuangTab={{{muteGuangTab}}}&removeMsgRecommend={{{removeMsgRecommend}}}&debug={{{debug}}}
+JD-AdBlock = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(start|queryMaterialAdverts|welcomeHome|personinfoBusiness|readCustomSurfaceList|cornerCarousel|getBubbleInfo|basicConfig|msgConfig|uniformRecommend(0|101)?)(&|$),requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/jd-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeTopRight={{{removeHomeTopRight}}}&removeHomeMiddle={{{removeHomeMiddle}}}&removeMySurvey={{{removeMySurvey}}}&removeMyPromo={{{removeMyPromo}}}&removeMyRecommend={{{removeMyRecommend}}}&muteGuangTab={{{muteGuangTab}}}&removeMsgRecommend={{{removeMsgRecommend}}}&debug={{{debug}}}
 
 [MITM]
 hostname = %APPEND% api.m.jd.com

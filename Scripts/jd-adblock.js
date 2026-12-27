@@ -464,13 +464,6 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
         changed = true;
       }
       if (
-        ur.uniformRecommendCache &&
-        ur.uniformRecommendCache.uniformRecommendCache !== '0'
-      ) {
-        ur.uniformRecommendCache.uniformRecommendCache = '0';
-        changed = true;
-      }
-      if (
         ur.topPosition &&
         ur.topPosition.topPosition &&
         Array.isArray(ur.topPosition.topPosition.source) &&
