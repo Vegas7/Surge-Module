@@ -17,3 +17,16 @@
   - 兼容标准 GraphQL JSON 响应（子版块、热门、搜索等页面）。
   - 阻止 Reddit 走 HTTP/3（QUIC）以保障 MITM 解密，并拦截 `alb.reddit.com` 广告曝光像素与 `app-ads-services.com` 广告归因 SDK。
   - 可选模块参数：`unblockNsfw`（默认 `false`）、`debug`（默认 `false`）。
+
+### 滴滴出行去广告
+- **模块文件**：`Modules/DiDiAdBlock.sgmodule`
+- **脚本文件**：`Scripts/didi-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/DiDiAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 精准移除滴滴出行首页下方推广板块：**靠谱租车**（`homedown_car_rental`）、**热门活动推荐**（`homedown_banner`）、**省心包车**（`homedown_chartered_car`）、**滴滴机票**（`homedown_airticket`）、**滴滴酒店**（`homedown_hotel`），保留核心打车/定位/预约/扫码功能。
+  - 清除首页每日运营广告横幅（`communicate_card`）并拦截广告追踪（`adtrack.xiaojukeji.com`）。
+  - 阻断滴滴 TCP `25641` 自研长连接、QUIC 与 HTTPDNS（`hd.xiaojukeji.com`），确保首页配置稳定回退到标准 HTTPS 完成净化。
+  - 可选模块参数：`removeAllHomeDown`（默认 `true`）、`removeBanner`（默认 `true`）、`debug`（默认 `false`）。

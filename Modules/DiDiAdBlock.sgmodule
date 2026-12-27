@@ -1,0 +1,26 @@
+#!name=滴滴出行去广告
+#!desc=移除滴滴出行首页下方的靠谱租车、热门活动推荐、省心包车、滴滴机票、滴滴酒店等推广板块及首页运营广告横幅，并拦截广告追踪域名。
+#!author=Vegas7
+#!homepage=https://github.com/Vegas7/Surge-Module
+#!category=去广告
+#!arguments=removeAllHomeDown:true,removeBanner:true,debug:false
+#!arguments-desc=removeAllHomeDown: 是否自动屏蔽首页下方所有 homedown_* 推广板块（true/false，默认 true）\nremoveBanner: 是否同时清除首页运营横幅广告 communicate_card（true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
+
+[Rule]
+# 阻止滴滴自研 TCP 长连接网关（25641 端口），强制首页配置回退至标准 HTTPS 以便净化
+AND,((PROTOCOL,TCP),(DEST-PORT,25641)),REJECT
+# 阻止滴滴走 HTTP/3 (QUIC)，确保 HTTPS 流量能够被 MITM 正常解密
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,diditaxi.com.cn)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,xiaojukeji.com)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,udache.com)),REJECT-NO-DROP
+# 拦截滴滴内置 HTTPDNS，避免直连 IP 绕过域名 MITM
+DOMAIN,hd.xiaojukeji.com,REJECT
+# 拦截滴滴广告点击与曝光追踪
+DOMAIN,adtrack.xiaojukeji.com,REJECT
+
+[Script]
+# 净化滴滴首页下方推广板块与运营横幅
+DiDi-HomeAdBlock = type=http-response,pattern=^https?:\/\/(conf\.diditaxi\.com\.cn|123\.207\.209\.\d+)\/homepage\/v\d+\/other\/fast,requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/didi-adblock.js,argument=removeAllHomeDown={{{removeAllHomeDown}}}&removeBanner={{{removeBanner}}}&debug={{{debug}}}
+
+[MITM]
+hostname = %APPEND% conf.diditaxi.com.cn, 123.207.209.*
