@@ -363,33 +363,68 @@ function cleanBubbleInfo(obj, stats) {
 }
 
 /**
- * 7a. 关闭「消息」页面底部可拉动推荐抽屉原生总开关（basicConfig.data.JDMessage）
+ * 7a. 关闭「消息」页面底部可拉动推荐抽屉原生总开关及本地缓存（basicConfig）
  */
 function cleanBasicConfig(obj, stats) {
-  const jm = obj && obj.data && obj.data.JDMessage;
-  if (!jm || typeof jm !== 'object') return false;
+  if (!obj || !obj.data || typeof obj.data !== 'object') return false;
   let changed = false;
 
-  if (jm.recommendfloor && jm.recommendfloor.support_recommendfloor !== '0') {
-    jm.recommendfloor.support_recommendfloor = '0';
-    changed = true;
-  }
-  if (jm.recommendfeeds) {
-    if (jm.recommendfeeds.support_recommendfeeds !== '0') {
-      jm.recommendfeeds.support_recommendfeeds = '0';
+  const jm = obj.data.JDMessage;
+  if (jm && typeof jm === 'object') {
+    if (jm.recommendfloor && jm.recommendfloor.support_recommendfloor !== '0') {
+      jm.recommendfloor.support_recommendfloor = '0';
       changed = true;
     }
-    if (jm.recommendfeeds.fetchfeeds_api !== '0') {
-      jm.recommendfeeds.fetchfeeds_api = '0';
+    if (jm.recommendfeeds) {
+      if (jm.recommendfeeds.support_recommendfeeds !== '0') {
+        jm.recommendfeeds.support_recommendfeeds = '0';
+        changed = true;
+      }
+      if (jm.recommendfeeds.fetchfeeds_api !== '0') {
+        jm.recommendfeeds.fetchfeeds_api = '0';
+        changed = true;
+      }
+    }
+    if (jm.stickyFoldBar && jm.stickyFoldBar.support_stickyFoldBar !== '0') {
+      jm.stickyFoldBar.support_stickyFoldBar = '0';
       changed = true;
     }
-  }
-  if (jm.stickyFoldBar && jm.stickyFoldBar.support_stickyFoldBar !== '0') {
-    jm.stickyFoldBar.support_stickyFoldBar = '0';
-    changed = true;
+    if (
+      jm.MessagePerformanceOptimization &&
+      jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache !== '0'
+    ) {
+      jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache = '0';
+      changed = true;
+    }
   }
 
-  if (changed) stats.push('disabled basicConfig.JDMessage recommendfloor/recommendfeeds/stickyFoldBar');
+  const ur = obj.data.JDUniformRecommend;
+  if (ur && typeof ur === 'object') {
+    if (ur.cacheCardCount && ur.cacheCardCount.value && ur.cacheCardCount.value['101'] !== '0') {
+      ur.cacheCardCount.value['101'] = '0';
+      changed = true;
+    }
+    if (
+      ur.uniformRecommendCache &&
+      ur.uniformRecommendCache.uniformRecommendCache !== '0'
+    ) {
+      ur.uniformRecommendCache.uniformRecommendCache = '0';
+      changed = true;
+    }
+    if (
+      ur.topPosition &&
+      ur.topPosition.topPosition &&
+      Array.isArray(ur.topPosition.topPosition.source) &&
+      ur.topPosition.topPosition.source.indexOf('101') !== -1
+    ) {
+      ur.topPosition.topPosition.source = ur.topPosition.topPosition.source.filter(function (s) {
+        return s !== '101' && s !== 101;
+      });
+      changed = true;
+    }
+  }
+
+  if (changed) stats.push('disabled basicConfig msg recommend switches & 101 cache');
   return changed;
 }
 
