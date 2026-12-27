@@ -5,7 +5,7 @@
  * 覆盖接口（https://api.m.jd.com/client.action?functionId=...）：
  *   1. start / queryMaterialAdverts : 清除开屏广告素材与展示次数
  *   2. welcomeHome                  : 移除首页右上角轮换推广小模块（promotionTabs）及首页中部图标/卡片/大促横幅（dynamicIcon / hybrid）
- *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」悬浮框（floatLayer）、左上角点评条（newsInfo）及大促/盲盒推广卡（bigSaleFloor / cardList / cardListStatic）
+ *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」悬浮框（floatLayer）、左上角点评条（newsInfo）、大促/盲盒推广卡（bigSaleFloor / cardList / cardListStatic）及底部「为你推荐/潮流好货」（recommendfloor）
  *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
  *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
  *   6. getBubbleInfo                : 关闭底部导航栏红点与角标气泡开关
@@ -17,6 +17,7 @@
  *   - removeHomeMiddle=true|false   (默认 true)  是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅）
  *   - removeMySurvey=true|false     (默认 true)  是否移除「我的」页面调研悬浮框
  *   - removeMyPromo=true|false      (默认 true)  是否移除「我的」页面左上角点评条与大促/签到盲盒推广卡
+ *   - removeMyRecommend=true|false  (默认 true)  是否移除「我的」页面底部「为你推荐 / 潮流好货」模块
  *   - muteGuangTab=true|false       (默认 true)  是否静音底部工具栏「逛」模块（关红点/角标/动效/预加载）
  *   - removeMsgRecommend=true|false (默认 true)  是否移除「消息」页面底部可上下拉的推荐内容
  *   - debug=true|false              (默认 false) 是否在 Surge 日志中输出净化详情
@@ -34,6 +35,7 @@ if (!rawBody) {
   const REMOVE_HOME_MIDDLE = args.removeHomeMiddle !== false;
   const REMOVE_MY_SURVEY = args.removeMySurvey !== false;
   const REMOVE_MY_PROMO = args.removeMyPromo !== false;
+  const REMOVE_MY_RECOMMEND = args.removeMyRecommend !== false;
   const MUTE_GUANG_TAB = args.muteGuangTab !== false;
   const REMOVE_MSG_RECOMMEND = args.removeMsgRecommend !== false;
   const DEBUG = args.debug === true;
@@ -54,7 +56,10 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'personinfoBusiness') {
-      if ((REMOVE_MY_SURVEY || REMOVE_MY_PROMO) && cleanPersonInfo(obj, stats, REMOVE_MY_SURVEY, REMOVE_MY_PROMO)) {
+      if (
+        (REMOVE_MY_SURVEY || REMOVE_MY_PROMO || REMOVE_MY_RECOMMEND) &&
+        cleanPersonInfo(obj, stats, REMOVE_MY_SURVEY, REMOVE_MY_PROMO, REMOVE_MY_RECOMMEND)
+      ) {
         modified = true;
       }
     } else if (functionId === 'readCustomSurfaceList') {
@@ -70,7 +75,7 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'basicConfig') {
-      if (REMOVE_MSG_RECOMMEND && cleanBasicConfig(obj, stats)) {
+      if ((REMOVE_MSG_RECOMMEND || REMOVE_MY_RECOMMEND) && cleanBasicConfig(obj, stats, REMOVE_MSG_RECOMMEND, REMOVE_MY_RECOMMEND)) {
         modified = true;
       }
     } else if (functionId === 'msgConfig') {
@@ -78,7 +83,10 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId.indexOf('uniformRecommend') === 0) {
-      if (REMOVE_MSG_RECOMMEND && cleanMsgUniformRecommend(obj, stats)) {
+      if (
+        (REMOVE_MSG_RECOMMEND || REMOVE_MY_RECOMMEND) &&
+        cleanUniformRecommend(obj, stats, functionId, REMOVE_MSG_RECOMMEND, REMOVE_MY_RECOMMEND)
+      ) {
         modified = true;
       }
     }
@@ -203,46 +211,66 @@ function cleanWelcomeHome(obj, stats, removeTopRight, removeMiddle) {
 }
 
 /**
- * 3. 清除「我的」页面调研悬浮框（floatLayer）、左上角点评条（newsInfo）及大促/盲盒卡（bigSaleFloor / cardList）
+ * 3. 清除「我的」页面调研悬浮框（floatLayer）、左上角点评条（newsInfo）、大促/盲盒卡（bigSaleFloor / cardList）及底部推荐（recommendfloor）
  */
-function cleanPersonInfo(obj, stats, removeSurvey, removePromo) {
+function cleanPersonInfo(obj, stats, removeSurvey, removePromo, removeRecommend) {
   let changed = false;
 
   if (Array.isArray(obj.floors)) {
+    const keptFloors = [];
     for (let i = 0; i < obj.floors.length; i++) {
       const floor = obj.floors[i];
-      if (!floor || !floor.data) continue;
+      if (!floor) continue;
 
-      if (removeSurvey && floor.data.floatLayer) {
-        const key = floor.data.floatLayer.functionKey || floor.data.floatLayer.functionId || 'floatLayer';
-        delete floor.data.floatLayer;
-        stats.push('removed personinfoBusiness.floatLayer(' + key + ')');
+      if (
+        removeRecommend &&
+        (floor.mId === 'recommendfloor' ||
+          floor.refId === 'recommendfloor' ||
+          (typeof floor.bId === 'string' && floor.bId.indexOf('recommendfloor') === 0))
+      ) {
+        stats.push('removed personinfoBusiness.recommendfloor(' + (floor.bId || floor.mId) + ')');
         changed = true;
+        continue;
       }
 
-      if (removePromo && floor.data.tnData && typeof floor.data.tnData === 'object') {
-        const td = floor.data.tnData;
-        if (td.newsInfo) {
-          delete td.newsInfo;
-          stats.push('removed personinfoBusiness.newsInfo');
+      if (floor.data) {
+        if (removeSurvey && floor.data.floatLayer) {
+          const key = floor.data.floatLayer.functionKey || floor.data.floatLayer.functionId || 'floatLayer';
+          delete floor.data.floatLayer;
+          stats.push('removed personinfoBusiness.floatLayer(' + key + ')');
           changed = true;
         }
-        if (td.bigSaleFloor) {
-          delete td.bigSaleFloor;
-          stats.push('removed personinfoBusiness.bigSaleFloor');
-          changed = true;
-        }
-        if (td.cardList) {
-          delete td.cardList;
-          stats.push('removed personinfoBusiness.cardList');
-          changed = true;
-        }
-        if (td.cardListStatic) {
-          delete td.cardListStatic;
-          stats.push('removed personinfoBusiness.cardListStatic');
-          changed = true;
+
+        if (removePromo && floor.data.tnData && typeof floor.data.tnData === 'object') {
+          const td = floor.data.tnData;
+          if (td.newsInfo) {
+            delete td.newsInfo;
+            stats.push('removed personinfoBusiness.newsInfo');
+            changed = true;
+          }
+          if (td.bigSaleFloor) {
+            delete td.bigSaleFloor;
+            stats.push('removed personinfoBusiness.bigSaleFloor');
+            changed = true;
+          }
+          if (td.cardList) {
+            delete td.cardList;
+            stats.push('removed personinfoBusiness.cardList');
+            changed = true;
+          }
+          if (td.cardListStatic) {
+            delete td.cardListStatic;
+            stats.push('removed personinfoBusiness.cardListStatic');
+            changed = true;
+          }
         }
       }
+
+      keptFloors.push(floor);
+    }
+
+    if (keptFloors.length !== obj.floors.length) {
+      obj.floors = keptFloors;
     }
   }
 
@@ -391,68 +419,81 @@ function cleanBubbleInfo(obj, stats) {
 }
 
 /**
- * 7a. 关闭「消息」页面底部可拉动推荐抽屉原生总开关及本地缓存（basicConfig）
+ * 7a. 关闭「消息」页底部推荐抽屉及「我的」页推荐缓存开关（basicConfig）
  */
-function cleanBasicConfig(obj, stats) {
+function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
   if (!obj || !obj.data || typeof obj.data !== 'object') return false;
   let changed = false;
 
-  const jm = obj.data.JDMessage;
-  if (jm && typeof jm === 'object') {
-    if (jm.recommendfloor && jm.recommendfloor.support_recommendfloor !== '0') {
-      jm.recommendfloor.support_recommendfloor = '0';
-      changed = true;
-    }
-    if (jm.recommendfeeds) {
-      if (jm.recommendfeeds.support_recommendfeeds !== '0') {
-        jm.recommendfeeds.support_recommendfeeds = '0';
+  if (removeMsgRec) {
+    const jm = obj.data.JDMessage;
+    if (jm && typeof jm === 'object') {
+      if (jm.recommendfloor && jm.recommendfloor.support_recommendfloor !== '0') {
+        jm.recommendfloor.support_recommendfloor = '0';
         changed = true;
       }
-      if (jm.recommendfeeds.fetchfeeds_api !== '0') {
-        jm.recommendfeeds.fetchfeeds_api = '0';
+      if (jm.recommendfeeds) {
+        if (jm.recommendfeeds.support_recommendfeeds !== '0') {
+          jm.recommendfeeds.support_recommendfeeds = '0';
+          changed = true;
+        }
+        if (jm.recommendfeeds.fetchfeeds_api !== '0') {
+          jm.recommendfeeds.fetchfeeds_api = '0';
+          changed = true;
+        }
+      }
+      if (jm.stickyFoldBar && jm.stickyFoldBar.support_stickyFoldBar !== '0') {
+        jm.stickyFoldBar.support_stickyFoldBar = '0';
         changed = true;
       }
-    }
-    if (jm.stickyFoldBar && jm.stickyFoldBar.support_stickyFoldBar !== '0') {
-      jm.stickyFoldBar.support_stickyFoldBar = '0';
-      changed = true;
-    }
-    if (
-      jm.MessagePerformanceOptimization &&
-      jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache !== '0'
-    ) {
-      jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache = '0';
-      changed = true;
+      if (
+        jm.MessagePerformanceOptimization &&
+        jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache !== '0'
+      ) {
+        jm.MessagePerformanceOptimization.enableAnchorEmptyUseCache = '0';
+        changed = true;
+      }
     }
   }
 
   const ur = obj.data.JDUniformRecommend;
   if (ur && typeof ur === 'object') {
-    if (ur.cacheCardCount && ur.cacheCardCount.value && ur.cacheCardCount.value['101'] !== '0') {
-      ur.cacheCardCount.value['101'] = '0';
-      changed = true;
+    if (removeMsgRec) {
+      if (ur.cacheCardCount && ur.cacheCardCount.value && ur.cacheCardCount.value['101'] !== '0') {
+        ur.cacheCardCount.value['101'] = '0';
+        changed = true;
+      }
+      if (
+        ur.uniformRecommendCache &&
+        ur.uniformRecommendCache.uniformRecommendCache !== '0'
+      ) {
+        ur.uniformRecommendCache.uniformRecommendCache = '0';
+        changed = true;
+      }
+      if (
+        ur.topPosition &&
+        ur.topPosition.topPosition &&
+        Array.isArray(ur.topPosition.topPosition.source) &&
+        ur.topPosition.topPosition.source.indexOf('101') !== -1
+      ) {
+        ur.topPosition.topPosition.source = ur.topPosition.topPosition.source.filter(function (s) {
+          return s !== '101' && s !== 101;
+        });
+        changed = true;
+      }
     }
-    if (
-      ur.uniformRecommendCache &&
-      ur.uniformRecommendCache.uniformRecommendCache !== '0'
-    ) {
-      ur.uniformRecommendCache.uniformRecommendCache = '0';
-      changed = true;
-    }
-    if (
-      ur.topPosition &&
-      ur.topPosition.topPosition &&
-      Array.isArray(ur.topPosition.topPosition.source) &&
-      ur.topPosition.topPosition.source.indexOf('101') !== -1
-    ) {
-      ur.topPosition.topPosition.source = ur.topPosition.topPosition.source.filter(function (s) {
-        return s !== '101' && s !== 101;
-      });
-      changed = true;
+    if (removeMyRec) {
+      if (
+        ur.JDUniformRecommendmMyJdCache &&
+        ur.JDUniformRecommendmMyJdCache.JDUniformRecommendmMyJdCache !== '0'
+      ) {
+        ur.JDUniformRecommendmMyJdCache.JDUniformRecommendmMyJdCache = '0';
+        changed = true;
+      }
     }
   }
 
-  if (changed) stats.push('disabled basicConfig msg recommend switches & 101 cache');
+  if (changed) stats.push('disabled basicConfig recommend switches & cache');
   return changed;
 }
 
@@ -512,8 +553,24 @@ function isMessageCenterRecommend(obj) {
   return false;
 }
 
-function cleanMsgUniformRecommend(obj, stats) {
-  if (!isMessageCenterRecommend(obj)) return false;
+function isMyJdRecommend(obj, functionId) {
+  if (!obj || typeof obj !== 'object') return false;
+  if (functionId === 'uniformRecommend0') return true;
+  if (Array.isArray(obj.tabs)) {
+    for (let i = 0; i < obj.tabs.length; i++) {
+      const t = obj.tabs[i];
+      if (!t || typeof t !== 'object') continue;
+      if (typeof t.spmId === 'string' && t.spmId.indexOf('a0110.b002019.') === 0) return true;
+    }
+  }
+  return false;
+}
+
+function cleanUniformRecommend(obj, stats, functionId, removeMsgRec, removeMyRec) {
+  let target = null;
+  if (removeMsgRec && isMessageCenterRecommend(obj)) target = 'msg';
+  else if (removeMyRec && isMyJdRecommend(obj, functionId)) target = 'myjd';
+  if (!target) return false;
 
   const beforeWares = Array.isArray(obj.wareInfoList) ? obj.wareInfoList.length : 0;
   const beforeTabs = Array.isArray(obj.tabs) ? obj.tabs.length : 0;
@@ -524,6 +581,6 @@ function cleanMsgUniformRecommend(obj, stats) {
   }
   obj.wareInfoList = [];
   obj.tabs = [];
-  stats.push('stripped msg uniformRecommend(wares:' + beforeWares + ',tabs:' + beforeTabs + ')');
+  stats.push('stripped ' + target + ' ' + functionId + '(wares:' + beforeWares + ',tabs:' + beforeTabs + ')');
   return true;
 }

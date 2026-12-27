@@ -1,10 +1,10 @@
 #!name=京东去广告
-#!desc=移除京东开屏广告、首页右上角推广小模块、首页中部图标栏/推广卡片/大促横幅、「我的」页面调研悬浮框/左上角点评/大促盲盒卡、「消息」页面底部推荐抽屉，彻底静音底部工具栏「逛」，并阻断京东私有 TCP 443 绕过、HTTPDNS 与广告追踪。
+#!desc=移除京东开屏广告、首页右上角推广小模块、首页中部图标栏/推广卡片/大促横幅、「我的」页面调研悬浮框/左上角点评/大促盲盒卡/为你推荐、「消息」页面底部推荐抽屉，彻底静音底部工具栏「逛」，并阻断京东私有 TCP 443 绕过、HTTPDNS 与广告追踪。
 #!author=Vegas7
 #!homepage=https://github.com/Vegas7/Surge-Module
 #!category=去广告
-#!arguments=removeSplash:true,removeHomeTopRight:true,removeHomeMiddle:true,removeMySurvey:true,removeMyPromo:true,muteGuangTab:true,removeMsgRecommend:true,debug:false
-#!arguments-desc=removeSplash: 是否屏蔽开屏广告（true/false，默认 true）\nremoveHomeTopRight: 是否移除首页右上角推广轮换小模块（true/false，默认 true）\nremoveHomeMiddle: 是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅，true/false，默认 true）\nremoveMySurvey: 是否移除「我的」页面「邀您来调研」悬浮框（true/false，默认 true）\nremoveMyPromo: 是否移除「我的」页面左上角点评条与新年购物季/签到开盲盒推广卡（true/false，默认 true）\nmuteGuangTab: 是否静音底部工具栏「逛」模块（关闭红点、角标、动效与预加载，true/false，默认 true）\nremoveMsgRecommend: 是否移除「消息」页面底部可上下拉的推荐内容（true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
+#!arguments=removeSplash:true,removeHomeTopRight:true,removeHomeMiddle:true,removeMySurvey:true,removeMyPromo:true,removeMyRecommend:true,muteGuangTab:true,removeMsgRecommend:true,debug:false
+#!arguments-desc=removeSplash: 是否屏蔽开屏广告（true/false，默认 true）\nremoveHomeTopRight: 是否移除首页右上角推广轮换小模块（true/false，默认 true）\nremoveHomeMiddle: 是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅，true/false，默认 true）\nremoveMySurvey: 是否移除「我的」页面「邀您来调研」悬浮框（true/false，默认 true）\nremoveMyPromo: 是否移除「我的」页面左上角点评条与新年购物季/签到开盲盒推广卡（true/false，默认 true）\nremoveMyRecommend: 是否移除「我的」页面底部「为你推荐 / 潮流好货」模块（true/false，默认 true）\nmuteGuangTab: 是否静音底部工具栏「逛」模块（关闭红点、角标、动效与预加载，true/false，默认 true）\nremoveMsgRecommend: 是否移除「消息」页面底部可上下拉的推荐内容（true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
 
 [Rule]
 # 阻断京东 api.m.jd.com:443 上的非 HTTPS 私有加密长连接，强制回退标准 HTTPS 以便 MITM 净化
@@ -26,7 +26,7 @@ DOMAIN,janapi.jd.com,REJECT
 
 [Script]
 # 净化京东开屏、首页推广、我的调研悬浮框、消息底部推荐抽屉及底部「逛」角标/红点/预加载
-JD-AdBlock = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(start|queryMaterialAdverts|welcomeHome|personinfoBusiness|readCustomSurfaceList|cornerCarousel|getBubbleInfo|basicConfig|msgConfig|uniformRecommend[0-9a-zA-Z_]*)(&|$),requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/jd-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeTopRight={{{removeHomeTopRight}}}&removeHomeMiddle={{{removeHomeMiddle}}}&removeMySurvey={{{removeMySurvey}}}&removeMyPromo={{{removeMyPromo}}}&muteGuangTab={{{muteGuangTab}}}&removeMsgRecommend={{{removeMsgRecommend}}}&debug={{{debug}}}
+JD-AdBlock = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(start|queryMaterialAdverts|welcomeHome|personinfoBusiness|readCustomSurfaceList|cornerCarousel|getBubbleInfo|basicConfig|msgConfig|uniformRecommend[0-9a-zA-Z_]*)(&|$),requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/jd-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeTopRight={{{removeHomeTopRight}}}&removeHomeMiddle={{{removeHomeMiddle}}}&removeMySurvey={{{removeMySurvey}}}&removeMyPromo={{{removeMyPromo}}}&removeMyRecommend={{{removeMyRecommend}}}&muteGuangTab={{{muteGuangTab}}}&removeMsgRecommend={{{removeMsgRecommend}}}&debug={{{debug}}}
 
 [MITM]
 hostname = %APPEND% api.m.jd.com
