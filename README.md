@@ -27,6 +27,6 @@
   ```
 - **核心特性**：
   - 精准移除滴滴出行首页下方推广板块：**靠谱租车**（`homedown_car_rental`）、**热门活动推荐**（`homedown_banner`）、**省心包车**（`homedown_chartered_car`）、**滴滴机票**（`homedown_airticket`）、**滴滴酒店**（`homedown_hotel`），保留核心打车/定位/预约/扫码功能。
-  - 清除首页每日运营广告横幅（`communicate_card`）并拦截广告追踪（`adtrack.xiaojukeji.com`）。
+  - 通过 `[Map Local]` 拦截 `res.xiaojukeji.com/resapi/activity/mget`（首页下方轮播横幅 `mult_home_banner` 如「上滴滴订门票」、开屏 `pas_start_page`、弹窗公告与二楼推广），并清除首页运营广告横幅（`communicate_card`）及广告追踪（`adtrack.xiaojukeji.com`）。
   - 阻断滴滴 TCP `25641` 自研长连接、QUIC 与 HTTPDNS（`hd.xiaojukeji.com`），确保首页配置稳定回退到标准 HTTPS 完成净化。
   - 可选模块参数：`removeAllHomeDown`（默认 `true`）、`removeBanner`（默认 `true`）、`debug`（默认 `false`）。
