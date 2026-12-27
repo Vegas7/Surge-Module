@@ -28,5 +28,5 @@
 - **核心特性**：
   - 精准移除滴滴出行首页下方推广板块：**靠谱租车**（`homedown_car_rental`）、**热门活动推荐**（`homedown_banner`）、**省心包车**（`homedown_chartered_car`）、**滴滴机票**（`homedown_airticket`）、**滴滴酒店**（`homedown_hotel`），保留核心打车/定位/预约/扫码功能。
   - 通过 `[Map Local]` 拦截 `res.xiaojukeji.com/resapi/activity/mget`（首页下方轮播横幅 `mult_home_banner` 如「上滴滴订门票」、开屏 `pas_start_page`、弹窗公告与二楼推广），并清除首页运营广告横幅（`communicate_card`）及广告追踪（`adtrack.xiaojukeji.com`）。
-  - 阻断滴滴 TCP `25641` 自研长连接、QUIC 与 HTTPDNS（`hd.xiaojukeji.com`），强制回退到标准域名 HTTPS，采用纯域名 MITM（不硬编码 IP，避免跨地区失效与误伤同 IP 业务接口）。首次安装若本地残留旧 HTTPDNS 缓存，等几分钟后划掉重开滴滴即可完全生效。
+  - 阻断滴滴 TCP `25641` 自研长连接、QUIC 与 HTTPDNS（`hd.xiaojukeji.com`），并通过 `IP-ASN,63646` 及网关段 `no-resolve` 规则仅拦截绕过 DNS 的无 SNI 裸 IP 直连（不影响任何正常域名请求），迫使滴滴 `OKNet` 稳定回退至标准域名 + SNI，实现纯域名 MITM（零误伤同 IP 的 `api.didi.cn`、`security.xiaojukeji.com` 等业务域名）。
   - 可选模块参数：`removeAllHomeDown`（默认 `true`）、`removeBanner`（默认 `true`）、`debug`（默认 `false`）。

@@ -13,8 +13,12 @@ AND,((PROTOCOL,TCP),(DEST-PORT,25641)),REJECT
 AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,diditaxi.com.cn)),REJECT-NO-DROP
 AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,xiaojukeji.com)),REJECT-NO-DROP
 AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,udache.com)),REJECT-NO-DROP
-# 拦截滴滴内置 HTTPDNS，避免直连 IP 绕过域名 MITM
+# 拦截滴滴内置 HTTPDNS 及其无 SNI 裸 IP 直连（no-resolve 仅拦截绕过 DNS 的纯 IP 连接，不影响任何正常域名请求）
+# 迫使滴滴 OKNet 稳定回退至标准系统 DNS + SNI，从而命中下方的纯域名 MITM
 DOMAIN,hd.xiaojukeji.com,REJECT
+IP-ASN,63646,REJECT,no-resolve
+IP-CIDR,123.207.209.0/24,REJECT,no-resolve
+IP-CIDR,117.51.168.0/24,REJECT,no-resolve
 # 拦截滴滴广告点击与曝光追踪
 DOMAIN,adtrack.xiaojukeji.com,REJECT
 
