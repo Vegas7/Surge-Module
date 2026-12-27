@@ -44,8 +44,10 @@
   - 移除「我的」页面「邀您来调研」NPS 悬浮框（`floatLayer`）、左上角点评条（`newsInfo`）、大促横幅与签到开盲盒推广卡（`bigSaleFloor` / `cardList` / `cardListStatic`）以及底部「为你推荐 / 潮流好货」（`recommendfloor` / `uniformRecommend0`），保留头像/会员、优惠券/京豆/权益与订单/钱包板块。
   - 移除「消息」页面底部可上下拉的商品推荐抽屉（关闭 `basicConfig` 中 `JDMessage` 的 `recommendfloor` / `recommendfeeds` / `stickyFoldBar` 总开关与 `msgConfig` 中的 `feedStickyBottom`，并清空消息中心专属的 `uniformRecommend*` 推荐流，不影响首页与我的页面）。
   - 彻底静音底部工具栏「逛」模块：在保留 5 格原生底栏（避免客户端回退默认配置）的前提下，关闭 `readCustomSurfaceList` 中 `find` 的角标/推广素材/动效，并清理 `cornerCarousel` 轮播预加载与 `getBubbleInfo` 红点气泡。
-  - 在 `basicConfig` 中关闭 `JDFoundationConfig.NetworkConfig.encryptTransmission` 与 `JDHttpToolKit.httpdns.socketopt`，配合 `api.m.jd.com:443` 兜底降级与 DSP 广告追踪拦截，避免首页瀑布流翻页时反复重试私有协议造成卡顿，仅需对 `api.m.jd.com` 单域名开启 MITM（不限制 `360buyimg.com` 图片 CDN 走 HTTP/3）。
-  - 可选模块参数：`removeSplash`、`removeHomeTopRight`、`removeHomeMiddle`、`removeMySurvey`、`removeMyPromo`、`removeMyRecommend`、`muteGuangTab`、`removeMsgRecommend`（默认均 `true`）、`debug`（默认 `false`）。
+  - **流畅度与完整度可切换开关（`privateTcpPolicy`）**：
+    - **默认 `DIRECT`（轻量流畅模式）**：放行 `api.m.jd.com:443` 的私有非 HTTPS 通道与 QUIC，首页瀑布流滑动零卡顿；仅拦截广告追踪域名（`im-x` / `dsp-x` / `bdsp.x` / `jzt` / `janapi`）、HTTPDNS 及少量走 HTTPS 的接口（如底栏「逛」图标配置），开屏与首页/我的/消息页面净化不生效。
+    - **改为 `REJECT-NO-DROP`（完整去广告模式）**：阻断 `api.m.jd.com:443` 私有通道强制回退标准 HTTPS，以上全部开屏与界面净化生效，但京东客户端每次翻页前会重试私有通道，首页下拉加载会多约 1 秒停顿。
+  - 可选模块参数：`privateTcpPolicy`（默认 `DIRECT`，完整去广告填 `REJECT-NO-DROP`）、`removeSplash`、`removeHomeTopRight`、`removeHomeMiddle`、`removeMySurvey`、`removeMyPromo`、`removeMyRecommend`、`muteGuangTab`、`removeMsgRecommend`（默认均 `true`）、`debug`（默认 `false`）。
 
 ### 淘宝去广告
 - **模块文件**：`Modules/TaobaoAdBlock.sgmodule`
