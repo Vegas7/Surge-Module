@@ -5,7 +5,7 @@
  * 覆盖接口（https://api.m.jd.com/client.action?functionId=...）：
  *   1. start / queryMaterialAdverts : 清除开屏广告素材与展示次数
  *   2. welcomeHome                  : 移除首页右上角轮换推广小模块（promotionTabs）及首页中部图标/卡片/大促横幅（dynamicIcon / hybrid）
- *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」NPS 悬浮框（floatLayer）
+ *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」悬浮框（floatLayer）、左上角点评条（newsInfo）及大促/盲盒推广卡（bigSaleFloor / cardList / cardListStatic）
  *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
  *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
  *   6. getBubbleInfo                : 关闭底部导航栏红点与角标气泡开关
@@ -16,6 +16,7 @@
  *   - removeHomeTopRight=true|false (默认 true)  是否移除首页右上角推广小模块
  *   - removeHomeMiddle=true|false   (默认 true)  是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅）
  *   - removeMySurvey=true|false     (默认 true)  是否移除「我的」页面调研悬浮框
+ *   - removeMyPromo=true|false      (默认 true)  是否移除「我的」页面左上角点评条与大促/签到盲盒推广卡
  *   - muteGuangTab=true|false       (默认 true)  是否静音底部工具栏「逛」模块（关红点/角标/动效/预加载）
  *   - removeMsgRecommend=true|false (默认 true)  是否移除「消息」页面底部可上下拉的推荐内容
  *   - debug=true|false              (默认 false) 是否在 Surge 日志中输出净化详情
@@ -32,6 +33,7 @@ if (!rawBody) {
   const REMOVE_HOME_TOP_RIGHT = args.removeHomeTopRight !== false;
   const REMOVE_HOME_MIDDLE = args.removeHomeMiddle !== false;
   const REMOVE_MY_SURVEY = args.removeMySurvey !== false;
+  const REMOVE_MY_PROMO = args.removeMyPromo !== false;
   const MUTE_GUANG_TAB = args.muteGuangTab !== false;
   const REMOVE_MSG_RECOMMEND = args.removeMsgRecommend !== false;
   const DEBUG = args.debug === true;
@@ -52,7 +54,7 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'personinfoBusiness') {
-      if (REMOVE_MY_SURVEY && cleanPersonInfo(obj, stats)) {
+      if ((REMOVE_MY_SURVEY || REMOVE_MY_PROMO) && cleanPersonInfo(obj, stats, REMOVE_MY_SURVEY, REMOVE_MY_PROMO)) {
         modified = true;
       }
     } else if (functionId === 'readCustomSurfaceList') {
@@ -201,19 +203,45 @@ function cleanWelcomeHome(obj, stats, removeTopRight, removeMiddle) {
 }
 
 /**
- * 3. 清除「我的」页面「邀您来调研」悬浮框（personinfoBusiness.floors[*].data.floatLayer）
+ * 3. 清除「我的」页面调研悬浮框（floatLayer）、左上角点评条（newsInfo）及大促/盲盒卡（bigSaleFloor / cardList）
  */
-function cleanPersonInfo(obj, stats) {
+function cleanPersonInfo(obj, stats, removeSurvey, removePromo) {
   let changed = false;
 
   if (Array.isArray(obj.floors)) {
     for (let i = 0; i < obj.floors.length; i++) {
       const floor = obj.floors[i];
-      if (floor && floor.data && floor.data.floatLayer) {
+      if (!floor || !floor.data) continue;
+
+      if (removeSurvey && floor.data.floatLayer) {
         const key = floor.data.floatLayer.functionKey || floor.data.floatLayer.functionId || 'floatLayer';
         delete floor.data.floatLayer;
         stats.push('removed personinfoBusiness.floatLayer(' + key + ')');
         changed = true;
+      }
+
+      if (removePromo && floor.data.tnData && typeof floor.data.tnData === 'object') {
+        const td = floor.data.tnData;
+        if (td.newsInfo) {
+          delete td.newsInfo;
+          stats.push('removed personinfoBusiness.newsInfo');
+          changed = true;
+        }
+        if (td.bigSaleFloor) {
+          delete td.bigSaleFloor;
+          stats.push('removed personinfoBusiness.bigSaleFloor');
+          changed = true;
+        }
+        if (td.cardList) {
+          delete td.cardList;
+          stats.push('removed personinfoBusiness.cardList');
+          changed = true;
+        }
+        if (td.cardListStatic) {
+          delete td.cardListStatic;
+          stats.push('removed personinfoBusiness.cardListStatic');
+          changed = true;
+        }
       }
     }
   }
