@@ -46,3 +46,21 @@
   - 彻底静音底部工具栏「逛」模块：在保留 5 格原生底栏（避免客户端回退默认配置）的前提下，关闭 `readCustomSurfaceList` 中 `find` 的角标/推广素材/动效，并清理 `cornerCarousel` 轮播预加载与 `getBubbleInfo` 红点气泡。
   - 阻断京东 `api.m.jd.com:443` 非标准 HTTPS 私有 TCP 隧道、QUIC、HTTPDNS（`dns.jd.com` / `httpdns.jdcloud.com` / `101.124.19.122`）及 DSP 广告追踪域名（`im-x.jd.com` 等），仅需对 `api.m.jd.com` 单域名开启 MITM。
   - 可选模块参数：`removeSplash`、`removeHomeTopRight`、`removeHomeMiddle`、`removeMySurvey`、`removeMyPromo`、`removeMyRecommend`、`muteGuangTab`、`removeMsgRecommend`（默认均 `true`）、`debug`（默认 `false`）。
+
+### 淘宝去广告
+- **模块文件**：`Modules/TaobaoAdBlock.sgmodule`
+- **脚本文件**：`Scripts/taobao-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/TaobaoAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 清除淘宝开屏广告与首页弹窗（`mtop.taobao.wireless.home.splash.awesome.get` 及首页 `topViewSplashSection` / `homePagePopDatas`）。
+  - 净化淘宝首页（`mtop.taobao.wireless.home.newface.awesome.newget` / `.get`，同时覆盖全量 `base` 与增量 `delta` 下发）：
+    - 移除顶部搜索栏下方的「阿里拍卖 / 淘工厂」整块图标区（`icon_and_miniapp*` / `dojo_icons`）。
+    - 移除「淘宝直播 / 百亿补贴 / 淘宝秒杀」三宫格卡片（`recommend_gongge_*` / `gongge_facex`）。
+    - 移除「冬焕新」及同类大促活动插卡（`*zhuhuichang*` / `activity_algo` / `campaign_insert_card`）。
+  - 彻底静音底部工具栏「视频」Tab：清除 `mtop.guge.guangguang.redpoint` 的封面替换图标、红点、直播角标与预加载，并移除 `mtop.taobao.upp.service.gateway` 中 `tab2` 的底栏异形动效与角标。
+  - 移除「我的淘宝」底部「猜你喜欢 / 社区广场」模块：支持新版 `mtop.taobao.reborn.mclaren.stream` 的 **SSE (`text/event-stream`)** 流式响应，剔除 `hierarchy` 与 `hierarchyData` 中的 `basementTip`。
+  - 仅针对淘宝 UA 拦截明文 AMDC 调度（`/amdc/mobileDispatch`）并下发 HTTPS-only 清理指令，配合 MTOP 域名级 QUIC / 非 HTTPS 降级与 `zstd` 剥离，实现纯域名 MITM（`guide-acs.m.taobao.com`、`trade-acs.m.taobao.com`、`acs.m.taobao.com`），零 IP 硬编码，且不干扰高德地图/支付宝等其他阿里系 App。
+  - 可选模块参数：`removeSplash`、`removeHomeIcons`、`removeHomeGongge`、`removeHomeCampaign`、`muteVideoTab`、`removeMyBasement`（默认均 `true`）、`debug`（默认 `false`）。
