@@ -21,11 +21,11 @@ DOMAIN,adtrack.xiaojukeji.com,REJECT
 [Map Local]
 # 拦截滴滴首页下方轮播横幅（mult_home_banner，如上滴滴订门票）、开屏广告（pas_start_page）、弹窗公告及二楼推广
 # 返回官方标准空响应：{"errno":0,"errmsg":"success","data":{}}
-^https?:\/\/(res\.xiaojukeji\.com|117\.51\.168\.(17|18))\/resapi\/activity\/(mget|xpget|getRuled|getPreload|getPasMultiNotices) data-type=base64 data="eyJlcnJubyI6MCwiZXJybXNnIjoic3VjY2VzcyIsImRhdGEiOnt9fQ==" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/(mget|xpget|getRuled|getPreload|getPasMultiNotices) data-type=base64 data="eyJlcnJubyI6MCwiZXJybXNnIjoic3VjY2VzcyIsImRhdGEiOnt9fQ==" status-code=200 header="Content-Type:application/json; charset=utf-8"
 
 [Script]
 # 净化滴滴首页下方推广板块与运营横幅
-DiDi-HomeAdBlock = type=http-response,pattern=^https?:\/\/(conf\.diditaxi\.com\.cn|123\.207\.209\.\d+)\/homepage\/v\d+\/other\/fast,requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/didi-adblock.js,argument=removeAllHomeDown={{{removeAllHomeDown}}}&removeBanner={{{removeBanner}}}&debug={{{debug}}}
+DiDi-HomeAdBlock = type=http-response,pattern=^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/other\/fast,requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/didi-adblock.js,argument=removeAllHomeDown={{{removeAllHomeDown}}}&removeBanner={{{removeBanner}}}&debug={{{debug}}}
 
 [MITM]
-hostname = %APPEND% conf.diditaxi.com.cn, res.xiaojukeji.com, 123.207.209.*, 117.51.168.17, 117.51.168.18
+hostname = %APPEND% conf.diditaxi.com.cn, res.xiaojukeji.com
