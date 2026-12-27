@@ -1,0 +1,32 @@
+#!name=京东去广告
+#!desc=移除京东开屏广告、首页右上角推广轮换小模块、「我的」页面「邀您来调研」悬浮框及底部工具栏「逛」模块，并阻断京东私有 TCP 443 绕过、HTTPDNS 与广告追踪。
+#!author=Vegas7
+#!homepage=https://github.com/Vegas7/Surge-Module
+#!category=去广告
+#!arguments=removeSplash:true,removeHomeTopRight:true,removeMySurvey:true,removeGuangTab:true,debug:false
+#!arguments-desc=removeSplash: 是否屏蔽开屏广告（true/false，默认 true）\nremoveHomeTopRight: 是否移除首页右上角推广轮换小模块（true/false，默认 true）\nremoveMySurvey: 是否移除「我的」页面「邀您来调研」悬浮框（true/false，默认 true）\nremoveGuangTab: 是否移除底部工具栏「逛」模块（true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
+
+[Rule]
+# 阻断京东 api.m.jd.com:443 上的非 HTTPS 私有加密长连接，强制回退标准 HTTPS 以便 MITM 净化
+AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+# 阻断京东走 HTTP/3 (QUIC)，确保 HTTPS 流量可被 MITM 解密
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,jd.com)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,360buyimg.com)),REJECT-NO-DROP
+# 拦截京东内置 HTTPDNS 及其无 SNI 裸 IP 节点，强制使用标准系统 DNS
+DOMAIN,dns.jd.com,REJECT
+DOMAIN,httpdns.jdcloud.com,REJECT
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+# 拦截京东广告投放与 DSP 曝光追踪域名
+DOMAIN,im-x.jd.com,REJECT
+DOMAIN,dsp-x.jd.com,REJECT
+DOMAIN,bdsp.x.jd.com,REJECT
+DOMAIN,jzt.jd.com,REJECT
+DOMAIN,janapi.jd.com,REJECT
+
+[Script]
+# 净化京东开屏、首页右上角推广小模块、「我的」调研悬浮框及底部「逛」标签
+JD-AdBlock = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(start|queryMaterialAdverts|welcomeHome|personinfoBusiness|readCustomSurfaceList)(&|$),requires-body=1,max-size=2097152,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/jd-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeTopRight={{{removeHomeTopRight}}}&removeMySurvey={{{removeMySurvey}}}&removeGuangTab={{{removeGuangTab}}}&debug={{{debug}}}
+
+[MITM]
+hostname = %APPEND% api.m.jd.com

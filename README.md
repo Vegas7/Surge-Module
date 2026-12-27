@@ -30,3 +30,18 @@
   - 通过 `[Map Local]` 拦截 `res.xiaojukeji.com/resapi/activity/mget`（首页下方轮播横幅 `mult_home_banner` 如「上滴滴订门票」、开屏 `pas_start_page`、弹窗公告与二楼推广），并清除首页运营广告横幅（`communicate_card`）及广告追踪（`adtrack.xiaojukeji.com`）。
   - 阻断滴滴 TCP `25641` 自研长连接、QUIC 与 HTTPDNS（`hd.xiaojukeji.com`），并通过 `IP-ASN,63646` 及网关段 `no-resolve` 规则仅拦截绕过 DNS 的无 SNI 裸 IP 直连（不影响任何正常域名请求），迫使滴滴 `OKNet` 稳定回退至标准域名 + SNI，实现纯域名 MITM（零误伤同 IP 的 `api.didi.cn`、`security.xiaojukeji.com` 等业务域名）。
   - 可选模块参数：`removeAllHomeDown`（默认 `true`）、`removeBanner`（默认 `true`）、`debug`（默认 `false`）。
+
+### 京东去广告
+- **模块文件**：`Modules/JDAdBlock.sgmodule`
+- **脚本文件**：`Scripts/jd-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/JDAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 清除京东开屏广告（`start` / `queryMaterialAdverts`）。
+  - 移除首页右上角轮换推广小模块（`welcomeHome` 中的 `promotionTabs`，如亲子陪伴、秒杀直降、缴水电费等）。
+  - 移除「我的」页面「邀您来调研」NPS 悬浮框（`personinfoBusiness` 中的 `floatLayer`）。
+  - 移除底部工具栏「逛」模块（`readCustomSurfaceList` 中过滤 `find` 并重排剩余标签，适配浅色/深色模式）。
+  - 阻断京东 `api.m.jd.com:443` 非标准 HTTPS 私有 TCP 隧道、QUIC、HTTPDNS（`dns.jd.com` / `httpdns.jdcloud.com` / `101.124.19.122`）及 DSP 广告追踪域名（`im-x.jd.com` 等），仅需对 `api.m.jd.com` 单域名开启 MITM。
+  - 可选模块参数：`removeSplash`、`removeHomeTopRight`、`removeMySurvey`、`removeGuangTab`（默认均 `true`）、`debug`（默认 `false`）。
