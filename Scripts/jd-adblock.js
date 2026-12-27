@@ -486,7 +486,7 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
     }
   }
 
-  // 关闭京东 api.m.jd.com 私有非 TLS 加密长连接与 HTTPDNS socketopt，避免每次翻页触发 3~4 次重试退避（1.5~2.5s 卡顿）
+  // 关闭京东 api.m.jd.com 私有非 TLS 加密长连接、JDCronet 与 HTTPDNS socketopt，避免每次翻页触发 3~4 次重试退避（1.5~2.5s 卡顿）
   const fc = obj.data.JDFoundationConfig;
   if (fc && fc.NetworkConfig && typeof fc.NetworkConfig === 'object') {
     const nc = fc.NetworkConfig;
@@ -500,6 +500,17 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
     }
     if (nc.encryptFailedThreshold !== 0) {
       nc.encryptFailedThreshold = 0;
+      changed = true;
+    }
+  }
+  const cr = obj.data.JDCronet;
+  if (cr && typeof cr === 'object') {
+    if (cr.enc_switch) {
+      delete cr.enc_switch;
+      changed = true;
+    }
+    if (cr.enc_businessTask) {
+      delete cr.enc_businessTask;
       changed = true;
     }
   }
