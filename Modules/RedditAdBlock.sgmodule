@@ -1,5 +1,7 @@
 #!name=Reddit 去广告
 #!desc=移除 Reddit 首页信息流（含 GraphQL @defer multipart 流式响应）、子版块、搜索及帖子评论区（ConversationAdFeedUnit）推广广告，并拦截广告曝光追踪与归因 SDK。
+#!author=Vegas7
+#!homepage=https://github.com/Vegas7/Surge-Module
 #!category=去广告
 #!arguments=unblockNsfw:false,debug:false
 #!arguments-desc=unblockNsfw: 是否同时解除 NSFW 内容限制提示（true/false，默认 false）\ndebug: 是否在 Surge 脚本日志中输出去广告调试信息（true/false，默认 false）
@@ -14,7 +16,7 @@ DOMAIN-SUFFIX,app-ads-services.com,REJECT
 
 [Script]
 # 仅匹配 GraphQL 主端点，跳过 /v2p 等二进制上报接口以降低开销
-Reddit-AdBlock = type=http-response,pattern=^https?:\/\/gql(-fed)?\.reddit\.com\/?$,requires-body=1,max-size=5242880,timeout=10,script-path=https://raw.githubusercontent.com/<YOUR_USER>/<YOUR_REPO>/main/Scripts/reddit-adblock.js,argument=unblockNsfw={{{unblockNsfw}}}&debug={{{debug}}}
+Reddit-AdBlock = type=http-response,pattern=^https?:\/\/gql(-fed)?\.reddit\.com\/?$,requires-body=1,max-size=5242880,timeout=10,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/reddit-adblock.js,argument=unblockNsfw={{{unblockNsfw}}}&debug={{{debug}}}
 
 [MITM]
 hostname = %APPEND% gql.reddit.com, gql-fed.reddit.com
