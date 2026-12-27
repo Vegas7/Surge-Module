@@ -9,7 +9,7 @@
  *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
  *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
  *   6. getBubbleInfo                : 关闭底部导航栏红点与角标气泡开关
- *   7. msgConfig / uniformRecommend : 移除「消息」页面底部可上下拉的商品推荐抽屉（精准识别 source=101 / recommend_message_tab，不影响其他页面）
+ *   7. basicConfig / msgConfig / uniformRecommend*: 关闭「消息」页面底部推荐抽屉总开关（JDMessage.recommendfloor / recommendfeeds / stickyFoldBar、feedStickyBottom）并清空消息中心专属推荐流（source=101 / recommend_message_tab）
  *
  * 模块参数（通过 $argument 传入）：
  *   - removeSplash=true|false       (默认 true)  是否屏蔽开屏广告
@@ -67,11 +67,15 @@ if (!rawBody) {
       if (MUTE_GUANG_TAB && cleanBubbleInfo(obj, stats)) {
         modified = true;
       }
+    } else if (functionId === 'basicConfig') {
+      if (REMOVE_MSG_RECOMMEND && cleanBasicConfig(obj, stats)) {
+        modified = true;
+      }
     } else if (functionId === 'msgConfig') {
       if (REMOVE_MSG_RECOMMEND && cleanMsgConfig(obj, stats)) {
         modified = true;
       }
-    } else if (functionId === 'uniformRecommend') {
+    } else if (functionId.indexOf('uniformRecommend') === 0) {
       if (REMOVE_MSG_RECOMMEND && cleanMsgUniformRecommend(obj, stats)) {
         modified = true;
       }
@@ -359,7 +363,38 @@ function cleanBubbleInfo(obj, stats) {
 }
 
 /**
- * 7a. 关闭「消息」页面底部吸底推荐抽屉开关（msgConfig）
+ * 7a. 关闭「消息」页面底部可拉动推荐抽屉原生总开关（basicConfig.data.JDMessage）
+ */
+function cleanBasicConfig(obj, stats) {
+  const jm = obj && obj.data && obj.data.JDMessage;
+  if (!jm || typeof jm !== 'object') return false;
+  let changed = false;
+
+  if (jm.recommendfloor && jm.recommendfloor.support_recommendfloor !== '0') {
+    jm.recommendfloor.support_recommendfloor = '0';
+    changed = true;
+  }
+  if (jm.recommendfeeds) {
+    if (jm.recommendfeeds.support_recommendfeeds !== '0') {
+      jm.recommendfeeds.support_recommendfeeds = '0';
+      changed = true;
+    }
+    if (jm.recommendfeeds.fetchfeeds_api !== '0') {
+      jm.recommendfeeds.fetchfeeds_api = '0';
+      changed = true;
+    }
+  }
+  if (jm.stickyFoldBar && jm.stickyFoldBar.support_stickyFoldBar !== '0') {
+    jm.stickyFoldBar.support_stickyFoldBar = '0';
+    changed = true;
+  }
+
+  if (changed) stats.push('disabled basicConfig.JDMessage recommendfloor/recommendfeeds/stickyFoldBar');
+  return changed;
+}
+
+/**
+ * 7b. 关闭「消息」页面底部吸底推荐抽屉实验开关（msgConfig）
  */
 function cleanMsgConfig(obj, stats) {
   if (!obj || !obj.abtestResultMap || typeof obj.abtestResultMap !== 'object') return false;
@@ -419,11 +454,13 @@ function cleanMsgUniformRecommend(obj, stats) {
 
   const beforeWares = Array.isArray(obj.wareInfoList) ? obj.wareInfoList.length : 0;
   const beforeTabs = Array.isArray(obj.tabs) ? obj.tabs.length : 0;
+  const keys = Object.keys(obj);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (k !== 'code') delete obj[k];
+  }
   obj.wareInfoList = [];
   obj.tabs = [];
-  if (obj.tabTnInfo) delete obj.tabTnInfo;
-  if (obj.title) delete obj.title;
-  if (obj.dmTitle) delete obj.dmTitle;
-  stats.push('cleared msg uniformRecommend(wares:' + beforeWares + ',tabs:' + beforeTabs + ')');
+  stats.push('stripped msg uniformRecommend(wares:' + beforeWares + ',tabs:' + beforeTabs + ')');
   return true;
 }
