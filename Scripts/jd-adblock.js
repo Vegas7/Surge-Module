@@ -486,7 +486,7 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
     }
   }
 
-  // 关闭京东 api.m.jd.com 私有非 TLS 加密长连接、JDCronet 与 HTTPDNS socketopt，避免每次翻页触发 3~4 次重试退避（1.5~2.5s 卡顿）
+  // 关闭京东 api.m.jd.com 私有非 TLS 加密长连接、JDCronet 与 HTTPDNS socketopt，避免每次翻页触发重试退避卡顿
   const fc = obj.data.JDFoundationConfig;
   if (fc && fc.NetworkConfig && typeof fc.NetworkConfig === 'object') {
     const nc = fc.NetworkConfig;
@@ -498,19 +498,30 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
       nc.encryptDomainList = '';
       changed = true;
     }
-    if (nc.encryptFailedThreshold !== 0) {
-      nc.encryptFailedThreshold = 0;
+    if (nc.encryptFailedThreshold !== 1) {
+      nc.encryptFailedThreshold = 1;
+      changed = true;
+    }
+    if (nc.dlbEnable !== '0') {
+      nc.dlbEnable = '0';
       changed = true;
     }
   }
   const cr = obj.data.JDCronet;
   if (cr && typeof cr === 'object') {
-    if (cr.enc_switch) {
-      delete cr.enc_switch;
+    if (cr.enc_switch !== '') {
+      cr.enc_switch = '';
       changed = true;
     }
-    if (cr.enc_businessTask) {
-      delete cr.enc_businessTask;
+    if (cr.enc_businessTask !== '') {
+      cr.enc_businessTask = '';
+      changed = true;
+    }
+  }
+  const mp = obj.data.mPaaSABTest;
+  if (mp && mp.quicUsePreConnect && typeof mp.quicUsePreConnect === 'object') {
+    if (mp.quicUsePreConnect.enable !== '0') {
+      mp.quicUsePreConnect.enable = '0';
       changed = true;
     }
   }
