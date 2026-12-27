@@ -46,6 +46,8 @@ const REMOVE_HOME_GONGGE = args.removeHomeGongge !== false;
 const REMOVE_HOME_CAMPAIGN = args.removeHomeCampaign !== false;
 const MUTE_VIDEO_TAB = args.muteVideoTab !== false;
 const REMOVE_MY_BASEMENT = args.removeMyBasement !== false;
+const REMOVE_MY_COUPON = args.removeMyCoupon !== false;
+const REMOVE_MY_SKIN_BG = args.removeMySkinBg !== false;
 const DEBUG = args.debug === true;
 
 function log(msg) {
@@ -347,22 +349,27 @@ function cleanUppGateway(obj) {
 }
 
 function cleanMyTaobaoPayload(obj) {
-  if (!REMOVE_MY_BASEMENT || !obj || !obj.data || typeof obj.data !== 'object') return false;
+  if (!obj || !obj.data || typeof obj.data !== 'object') return false;
+  if (!REMOVE_MY_BASEMENT && !REMOVE_MY_COUPON && !REMOVE_MY_SKIN_BG) return false;
   const d = obj.data;
   let modified = false;
 
+  const dropModules = {};
+  if (REMOVE_MY_BASEMENT) dropModules.basementTip = true;
+  if (REMOVE_MY_COUPON) dropModules.couponCardModule = true;
+
   // Event 1: hierarchy layout list
-  if (Array.isArray(d.hierarchy)) {
+  if (Array.isArray(d.hierarchy) && Object.keys(dropModules).length > 0) {
     const before = d.hierarchy.length;
     const nextHierarchy = [];
     for (const group of d.hierarchy) {
       if (Array.isArray(group)) {
         const kept = group.filter(function (item) {
-          return !(item && item.moduleName === 'basementTip');
+          return !(item && dropModules[item.moduleName]);
         });
         if (kept.length !== group.length) modified = true;
         if (kept.length > 0) nextHierarchy.push(kept);
-      } else if (group && group.moduleName === 'basementTip') {
+      } else if (group && dropModules[group.moduleName]) {
         modified = true;
       } else {
         nextHierarchy.push(group);
@@ -374,24 +381,57 @@ function cleanMyTaobaoPayload(obj) {
     }
   }
 
-  // Event 2: hierarchyData.basementTip (猜你喜欢 / 社区广场)
-  if (d.hierarchyData && d.hierarchyData.basementTip) {
-    const bt = d.hierarchyData.basementTip;
-    if (bt.fields && bt.fields.nativeBasementData) {
-      bt.fields.nativeBasementData.showTab = 'false';
-      bt.fields.nativeBasementData.dataList = [];
+  // Event 1: remove top gradient skin background to prevent color cliff in dark mode
+  if (REMOVE_MY_SKIN_BG && d.global && typeof d.global === 'object') {
+    if (d.global.customSkin && typeof d.global.customSkin === 'object') {
+      d.global.customSkin.skinPic = '';
+      d.global.customSkin.skinPicForiPhoneX = '';
+      d.global.customSkin.actionBarBackgroundImage = '';
+      d.global.customSkin.actionBarBackgroundImageForiPhoneX = '';
+      d.global.customSkin.actionBarBackgroundColor = '';
       modified = true;
     }
-    if (bt.fields && bt.fields.basementTip) {
-      bt.fields.basementTip = {};
+    if (d.global.skinConfig && typeof d.global.skinConfig === 'object') {
+      d.global.skinConfig.bgHeight = '0';
       modified = true;
     }
   }
 
-  if (d.pagebackContext && Array.isArray(d.pagebackContext.components)) {
+  // Event 2: hierarchyData.basementTip (猜你喜欢 / 社区广场 & tabStyle 渐变色)
+  if (d.hierarchyData && d.hierarchyData.basementTip) {
+    const bt = d.hierarchyData.basementTip;
+    if (REMOVE_MY_BASEMENT) {
+      if (bt.fields && bt.fields.nativeBasementData) {
+        bt.fields.nativeBasementData.showTab = 'false';
+        bt.fields.nativeBasementData.dataList = [];
+        modified = true;
+      }
+      if (bt.fields && bt.fields.basementTip) {
+        bt.fields.basementTip = {};
+        modified = true;
+      }
+    }
+    if (REMOVE_MY_SKIN_BG && bt.fields && bt.fields.nativeBasementData && bt.fields.nativeBasementData.tabStyle) {
+      const ts = bt.fields.nativeBasementData.tabStyle;
+      ts.bgGradientColorStartDark = ts.bgColorDark || '#0e1119';
+      ts.bgGradientColorEndDark = ts.bgColorDark || '#0e1119';
+      ts.rootBgColorDark = ts.bgColorDark || '#0e1119';
+      ts.bgGradientColorStart = ts.rootBgColor || '#F3F6F8';
+      ts.bgGradientColorEnd = ts.rootBgColor || '#F3F6F8';
+      modified = true;
+    }
+  }
+
+  // Event 5: hierarchyData.couponCardModule (领券中心)
+  if (REMOVE_MY_COUPON && d.hierarchyData && d.hierarchyData.couponCardModule) {
+    delete d.hierarchyData.couponCardModule;
+    modified = true;
+  }
+
+  if (d.pagebackContext && Array.isArray(d.pagebackContext.components) && Object.keys(dropModules).length > 0) {
     const before = d.pagebackContext.components.length;
     d.pagebackContext.components = d.pagebackContext.components.filter(function (c) {
-      return c !== 'basementTip';
+      return !dropModules[c];
     });
     if (d.pagebackContext.components.length !== before) modified = true;
   }
@@ -400,7 +440,7 @@ function cleanMyTaobaoPayload(obj) {
 }
 
 function cleanMyTaobaoStream(rawBody) {
-  if (!REMOVE_MY_BASEMENT || !rawBody) return null;
+  if ((!REMOVE_MY_BASEMENT && !REMOVE_MY_COUPON && !REMOVE_MY_SKIN_BG) || !rawBody) return null;
   const trimmed = rawBody.trim();
 
   // Plain JSON fallback

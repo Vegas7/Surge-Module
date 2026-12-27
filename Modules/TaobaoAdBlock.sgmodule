@@ -1,9 +1,9 @@
 #!name=淘宝去广告
-#!desc=清除淘宝 iOS 开屏广告、首页图标区（阿里拍卖/淘工厂等）、首页淘宝直播/百亿补贴/淘宝秒杀宫格卡片、冬焕新等大促卡片、我的淘宝猜你喜欢/社区广场，并彻底静音底部「视频」Tab 红点与动效。
+#!desc=清除淘宝 iOS 开屏广告、首页图标区（阿里拍卖/淘工厂等）、首页淘宝直播/百亿补贴/淘宝秒杀宫格卡片、冬焕新等大促卡片、我的淘宝领券中心与猜你喜欢/社区广场（并去除顶部渐变背景避免暗色断层），同时彻底静音底部「视频」Tab 红点与动效。
 #!system=ios
 #!category=AdBlock
-#!arguments=removeSplash:true,removeHomeIcons:true,removeHomeGongge:true,removeHomeCampaign:true,muteVideoTab:true,removeMyBasement:true,debug:false
-#!arguments-desc=removeSplash: 去除开屏广告与首页弹窗(默认 true)\nremoveHomeIcons: 移除首页顶部搜索栏下方图标区（阿里拍卖/淘工厂等）(默认 true)\nremoveHomeGongge: 移除首页淘宝直播/百亿补贴/淘宝秒杀宫格卡片(默认 true)\nremoveHomeCampaign: 移除首页冬焕新及大促活动卡片(默认 true)\nmuteVideoTab: 彻底静音底部工具栏「视频」Tab 红点/封面/动效(默认 true)\nremoveMyBasement: 移除「我的淘宝」底部猜你喜欢/社区广场(默认 true)\ndebug: 输出脚本调试日志(默认 false)
+#!arguments=removeSplash:true,removeHomeIcons:true,removeHomeGongge:true,removeHomeCampaign:true,muteVideoTab:true,removeMyBasement:true,removeMyCoupon:true,removeMySkinBg:true,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告与首页弹窗(默认 true)\nremoveHomeIcons: 移除首页顶部搜索栏下方图标区（阿里拍卖/淘工厂等）(默认 true)\nremoveHomeGongge: 移除首页淘宝直播/百亿补贴/淘宝秒杀宫格卡片(默认 true)\nremoveHomeCampaign: 移除首页冬焕新及大促活动卡片(默认 true)\nmuteVideoTab: 彻底静音底部工具栏「视频」Tab 红点/封面/动效(默认 true)\nremoveMyBasement: 移除「我的淘宝」底部猜你喜欢/社区广场(默认 true)\nremoveMyCoupon: 移除「我的淘宝」领券中心卡片(默认 true)\nremoveMySkinBg: 去除「我的淘宝」顶部渐变皮肤背景（避免暗色模式背景断层）(默认 true)\ndebug: 输出脚本调试日志(默认 false)
 
 [Rule]
 # 阻止淘宝 MTOP 网关走 HTTP/3 (QUIC)，确保稳定回退标准 HTTPS
@@ -35,7 +35,7 @@ Taobao-AMDC-Req = type=http-request,pattern=^https?:\/\/[^\/]+\/amdc\/mobileDisp
 Taobao-Strip-Zstd = type=http-request,pattern=^https:\/\/(guide-acs|trade-acs|acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.(splash\.awesome\.get|newface\.awesome\.(newget|get))|guge\.guangguang\.redpoint|taobao\.upp\.service\.gateway|taobao\.reborn\.mclaren(\.stream)?)\/,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=debug={{{debug}}},timeout=10
 
 # 净化开屏、首页、底栏「视频」静音化、我的淘宝（支持 JSON 与 SSE 流式响应）
-Taobao-AdBlock = type=http-response,pattern=^https:\/\/(guide-acs|trade-acs|acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.(splash\.awesome\.get|newface\.awesome\.(newget|get))|guge\.guangguang\.redpoint|taobao\.upp\.service\.gateway|taobao\.reborn\.mclaren(\.stream)?)\/,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeIcons={{{removeHomeIcons}}}&removeHomeGongge={{{removeHomeGongge}}}&removeHomeCampaign={{{removeHomeCampaign}}}&muteVideoTab={{{muteVideoTab}}}&removeMyBasement={{{removeMyBasement}}}&debug={{{debug}}},timeout=20
+Taobao-AdBlock = type=http-response,pattern=^https:\/\/(guide-acs|trade-acs|acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.(splash\.awesome\.get|newface\.awesome\.(newget|get))|guge\.guangguang\.redpoint|taobao\.upp\.service\.gateway|taobao\.reborn\.mclaren(\.stream)?)\/,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeIcons={{{removeHomeIcons}}}&removeHomeGongge={{{removeHomeGongge}}}&removeHomeCampaign={{{removeHomeCampaign}}}&muteVideoTab={{{muteVideoTab}}}&removeMyBasement={{{removeMyBasement}}}&removeMyCoupon={{{removeMyCoupon}}}&removeMySkinBg={{{removeMySkinBg}}}&debug={{{debug}}},timeout=20
 
 [MITM]
 hostname = %APPEND% guide-acs.m.taobao.com, trade-acs.m.taobao.com, acs.m.taobao.com
