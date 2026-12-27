@@ -6,13 +6,15 @@
  *   1. start / queryMaterialAdverts : 清除开屏广告素材与展示次数
  *   2. welcomeHome                  : 移除首页右上角轮换推广小模块（promotionTabs，如亲子陪伴/秒杀直降/缴水电费等）
  *   3. personinfoBusiness           : 移除「我的」页面「邀您来调研」NPS 悬浮框（floatLayer）
- *   4. readCustomSurfaceList        : 移除底部导航栏「逛」模块（functionId=find）并重排剩余标签位置
+ *   4. readCustomSurfaceList        : 静音底部工具栏「逛」模块（关闭角标/动效/推广素材，保留 5 格防回退）
+ *   5. cornerCarousel               : 清除「逛」底部角标轮播、呼吸动效与冷启动预加载/预渲染
+ *   6. getBubbleInfo                : 关闭底部导航栏红点与角标气泡开关
  *
  * 模块参数（通过 $argument 传入）：
  *   - removeSplash=true|false       (默认 true)  是否屏蔽开屏广告
  *   - removeHomeTopRight=true|false (默认 true)  是否移除首页右上角推广小模块
  *   - removeMySurvey=true|false     (默认 true)  是否移除「我的」页面调研悬浮框
- *   - removeGuangTab=true|false     (默认 true)  是否移除底部工具栏「逛」模块
+ *   - muteGuangTab=true|false       (默认 true)  是否静音底部工具栏「逛」模块（关红点/角标/动效/预加载）
  *   - debug=true|false              (默认 false) 是否在 Surge 日志中输出净化详情
  */
 
@@ -26,7 +28,7 @@ if (!rawBody) {
   const REMOVE_SPLASH = args.removeSplash !== false;
   const REMOVE_HOME_TOP_RIGHT = args.removeHomeTopRight !== false;
   const REMOVE_MY_SURVEY = args.removeMySurvey !== false;
-  const REMOVE_GUANG_TAB = args.removeGuangTab !== false;
+  const MUTE_GUANG_TAB = args.muteGuangTab !== false;
   const DEBUG = args.debug === true;
 
   try {
@@ -49,7 +51,15 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'readCustomSurfaceList') {
-      if (REMOVE_GUANG_TAB && cleanBottomTabBar(obj, stats)) {
+      if (MUTE_GUANG_TAB && muteGuangInTabBar(obj, stats)) {
+        modified = true;
+      }
+    } else if (functionId === 'cornerCarousel') {
+      if (MUTE_GUANG_TAB && cleanCornerCarousel(obj, stats)) {
+        modified = true;
+      }
+    } else if (functionId === 'getBubbleInfo') {
+      if (MUTE_GUANG_TAB && cleanBubbleInfo(obj, stats)) {
         modified = true;
       }
     }
@@ -178,7 +188,8 @@ function cleanPersonInfo(obj, stats) {
 }
 
 /**
- * 4. 移除底部工具栏「逛」模块（readCustomSurfaceList）
+ * 4. 静音底部工具栏「逛」模块（readCustomSurfaceList）
+ * 保留 5 格结构避免客户端回退默认配置，彻底关闭「逛」的角标、上游推广素材与 Lottie 动效
  */
 function isGuangTab(item) {
   if (!item || typeof item !== 'object') return false;
@@ -189,24 +200,10 @@ function isGuangTab(item) {
   return false;
 }
 
-function cleanBottomTabBar(obj, stats) {
+function muteGuangInTabBar(obj, stats) {
   let changed = false;
   const res = obj && obj.result;
   if (!res || typeof res !== 'object') return false;
-
-  if (typeof res.navigationOrder === 'string' && res.navigationOrder.indexOf('find') !== -1) {
-    const newOrder = res.navigationOrder
-      .split(',')
-      .filter(function (id) {
-        return id.trim() !== 'find';
-      })
-      .join(',');
-    if (newOrder !== res.navigationOrder) {
-      res.navigationOrder = newOrder;
-      stats.push('navigationOrder=' + newOrder);
-      changed = true;
-    }
-  }
 
   if (res.modeMap && typeof res.modeMap === 'object') {
     const modeKeys = Object.keys(res.modeMap);
@@ -216,26 +213,117 @@ function cleanBottomTabBar(obj, stats) {
 
       const listNames = ['navigationAll', 'navigationCustom'];
       for (let j = 0; j < listNames.length; j++) {
-        const listKey = listNames[j];
-        if (Array.isArray(mode[listKey])) {
-          const before = mode[listKey].length;
-          const filtered = mode[listKey].filter(function (item) {
-            return !isGuangTab(item);
-          });
-          if (filtered.length !== before) {
-            for (let k = 0; k < filtered.length; k++) {
-              if (filtered[k] && typeof filtered[k].position === 'number') {
-                filtered[k].position = k + 1;
-              }
-            }
-            mode[listKey] = filtered;
-            stats.push(modeKeys[i] + '.' + listKey + ':' + before + '->' + filtered.length);
+        const list = mode[listNames[j]];
+        if (!Array.isArray(list)) continue;
+
+        for (let k = 0; k < list.length; k++) {
+          const item = list[k];
+          if (!isGuangTab(item)) continue;
+
+          if (item.angleSwitch !== 0) {
+            item.angleSwitch = 0;
             changed = true;
           }
+          if (item.upStreamMaterial !== 0) {
+            item.upStreamMaterial = 0;
+            changed = true;
+          }
+          if (item.bigIconIsOpen && item.bigIconIsOpen !== '0') {
+            item.bigIconIsOpen = '0';
+            changed = true;
+          }
+          if (item.bigIntroLottieFlag && item.bigIntroLottieFlag !== 0) {
+            item.bigIntroLottieFlag = 0;
+            changed = true;
+          }
+          if (item.joyLottieUrl) {
+            item.joyLottieUrl = '';
+            item.joyLottieUrlMd5 = '';
+            changed = true;
+          }
+          if (item.effectIntroLottieUrl) {
+            item.effectIntroLottieUrl = '';
+            item.effectIntroLottieUrlMd5 = '';
+            changed = true;
+          }
+          stats.push('muted ' + modeKeys[i] + '.find');
         }
       }
     }
   }
 
+  return changed;
+}
+
+/**
+ * 5. 清除「逛」角标轮播、呼吸动效与冷启动预加载（cornerCarousel）
+ */
+function cleanCornerCarousel(obj, stats) {
+  if (!obj || !obj.data || typeof obj.data !== 'object') return false;
+  let changed = false;
+  const d = obj.data;
+
+  if (d.cornerInfoList !== null) {
+    d.cornerInfoList = null;
+    changed = true;
+  }
+  if (d.breathingState !== 0) {
+    d.breathingState = 0;
+    changed = true;
+  }
+  if (d.dailyLimit !== 0) {
+    d.dailyLimit = 0;
+    changed = true;
+  }
+  if (d.coldStart && typeof d.coldStart === 'object') {
+    if (d.coldStart.preMaterial !== null) {
+      d.coldStart.preMaterial = null;
+      changed = true;
+    }
+    if (Array.isArray(d.coldStart.abConfig) && d.coldStart.abConfig.length > 0) {
+      d.coldStart.abConfig = [];
+      changed = true;
+    }
+  }
+  if (d.switchRule && typeof d.switchRule === 'object' && d.switchRule.globalSwitch !== false) {
+    d.switchRule.globalSwitch = false;
+    changed = true;
+  }
+
+  if (changed) stats.push('muted cornerCarousel');
+  return changed;
+}
+
+/**
+ * 6. 关闭底部导航红点与角标开关（getBubbleInfo）
+ */
+function cleanBubbleInfo(obj, stats) {
+  if (!obj || typeof obj !== 'object') return false;
+  let changed = false;
+
+  if (Array.isArray(obj.result)) {
+    for (let i = 0; i < obj.result.length; i++) {
+      const item = obj.result[i];
+      if (!item || typeof item !== 'object') continue;
+      if (item.redPointSwitch !== '0') {
+        item.redPointSwitch = '0';
+        changed = true;
+      }
+      if (item.angleSwitch !== '0') {
+        item.angleSwitch = '0';
+        changed = true;
+      }
+      if (item.redPointShowSwitch !== '0') {
+        item.redPointShowSwitch = '0';
+        changed = true;
+      }
+    }
+  }
+  if (obj.islandConfig && obj.islandConfig !== false) {
+    obj.islandConfig = false;
+    changed = true;
+  }
+
+  if (changed) stats.push('disabled getBubbleInfo redPoint/angle');
   return changed;
 }
