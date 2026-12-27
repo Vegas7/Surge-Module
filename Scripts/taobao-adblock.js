@@ -457,8 +457,8 @@ function handleResponse() {
     return;
   }
 
-  // SSE stream endpoint for My Taobao
-  if (url.indexOf('mtop.taobao.reborn.mclaren.stream') !== -1) {
+  // SSE / JSON endpoint for My Taobao
+  if (url.indexOf('mtop.taobao.reborn.mclaren') !== -1) {
     const nextBody = cleanMyTaobaoStream(body);
     if (nextBody !== null) {
       $done({ body: nextBody });

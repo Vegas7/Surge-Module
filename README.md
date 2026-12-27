@@ -62,5 +62,5 @@
     - 移除「冬焕新」及同类大促活动插卡（`*zhuhuichang*` / `activity_algo` / `campaign_insert_card`）。
   - 彻底静音底部工具栏「视频」Tab：清除 `mtop.guge.guangguang.redpoint` 的封面替换图标、红点、直播角标与预加载，并移除 `mtop.taobao.upp.service.gateway` 中 `tab2` 的底栏异形动效与角标。
   - 移除「我的淘宝」底部「猜你喜欢 / 社区广场」模块：支持新版 `mtop.taobao.reborn.mclaren.stream` 的 **SSE (`text/event-stream`)** 流式响应，剔除 `hierarchy` 与 `hierarchyData` 中的 `basementTip`。
-  - 仅针对淘宝 UA 拦截明文 AMDC 调度（`/amdc/mobileDispatch`，含域名与直连 IP），配合 MTOP 域名级 QUIC / 非 HTTPS 降级与 `zstd` 剥离，实现纯域名 MITM（`guide-acs.m.taobao.com`、`trade-acs.m.taobao.com`、`acs.m.taobao.com`），零 IP 硬编码，且不干扰高德地图/支付宝等其他阿里系 App。
+  - 仅针对淘宝 UA 拦截明文 AMDC 调度（`/amdc/mobileDispatch`，含域名与直连 IP），配合 MTOP 域名与阿里核心网关网段（放行 `msgacs` 推送段 `59.82.120.0/22`）的非 TLS 私有 `0-RTT` TCP/QUIC 降级及 `zstd` 剥离，实现纯域名 MITM（`guide-acs.m.taobao.com`、`trade-acs.m.taobao.com`、`acs.m.taobao.com`），不干扰高德地图/支付宝等其他阿里系 App，也无需重装清缓存。
   - 可选模块参数：`removeSplash`、`removeHomeIcons`、`removeHomeGongge`、`removeHomeCampaign`、`muteVideoTab`、`removeMyBasement`（默认均 `true`）、`debug`（默认 `false`）。
