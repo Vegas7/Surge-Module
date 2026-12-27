@@ -69,52 +69,9 @@ function isTaobaoAmdcRequest(headers, body) {
 }
 
 // ============================================================
-// Mode 1: http-request (AMDC HTTPS-only + strip zstd for MTOP)
+// Mode 1: http-request (AMDC & MTOP zstd stripping)
 // ============================================================
-function handleRequest() {
-  const url = ($request && $request.url) || '';
-  const headers = Object.assign({}, ($request && $request.headers) || {});
-
-  // 1) AMDC dispatch: only intercept Taobao so AMap/Alipay/etc. are untouched
-  if (url.indexOf('/amdc/mobileDispatch') !== -1) {
-    if (!isTaobaoAmdcRequest(headers, $request.body)) {
-      $done({});
-      return;
-    }
-    const targetHosts = [
-      'guide-acs.m.taobao.com',
-      'trade-acs.m.taobao.com',
-      'acs.m.taobao.com'
-    ];
-    const dns = targetHosts.map(function (host) {
-      return {
-        host: host,
-        clear: true,
-        safeAisles: 'https',
-        servers: [],
-        ttl: 300
-      };
-    });
-    log('AMDC Taobao intercepted -> returning HTTPS-only clear for ' + targetHosts.join(','));
-    $done({
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-          'Cache-Control': 'no-cache',
-          'x-am-code': '1000'
-        },
-        body: JSON.stringify({
-          code: 1000,
-          cv: 0,
-          dns: dns
-        })
-      }
-    });
-    return;
-  }
-
-  // 2) MTOP endpoints: strip zstd & dictionary header so Surge receives gzip & decodes cleanly
+function stripZstdHeaders(headers) {
   let changed = false;
   for (const k of Object.keys(headers)) {
     const lk = k.toLowerCase();
@@ -129,8 +86,38 @@ function handleRequest() {
       changed = true;
     }
   }
+  return changed;
+}
 
-  if (changed) {
+function handleRequest() {
+  const url = ($request && $request.url) || '';
+  const headers = Object.assign({}, ($request && $request.headers) || {});
+
+  // 1) AMDC dispatch: only touch Taobao so AMap/Alipay/etc. are untouched
+  if (url.indexOf('/amdc/mobileDispatch') !== -1) {
+    if (!isTaobaoAmdcRequest(headers, $request.body)) {
+      $done({});
+      return;
+    }
+    // Avoid http-response collision with other modules matching amdc.m.taobao.com (e.g. AMap):
+    // bounce Taobao's amdc.m.taobao.com to its built-in fallback IP AMDC endpoint so our
+    // Taobao-AMDC-Resp receives the authentic upstream response (with valid secData) cleanly.
+    if (/^https?:\/\/amdc\.m\.taobao\.com\//i.test(url)) {
+      log('AMDC Taobao domain -> 502 fallback to IP AMDC');
+      $done({ response: { status: 502, headers: { 'Content-Type': 'text/plain' }, body: '' } });
+      return;
+    }
+    if (stripZstdHeaders(headers)) {
+      log('AMDC Taobao IP -> stripped zstd Accept-Encoding');
+      $done({ headers: headers });
+    } else {
+      $done({});
+    }
+    return;
+  }
+
+  // 2) MTOP endpoints: strip zstd & dictionary header so Surge receives gzip & decodes cleanly
+  if (stripZstdHeaders(headers)) {
     log('Stripped zstd Accept-Encoding on ' + url.slice(0, 90));
     $done({ headers: headers });
   } else {
@@ -141,6 +128,60 @@ function handleRequest() {
 // ============================================================
 // Mode 2: http-response
 // ============================================================
+
+const AMDC_HTTPS_ONLY_HOSTS = {
+  'guide-acs.m.taobao.com': true,
+  'trade-acs.m.taobao.com': true,
+  'acs.m.taobao.com': true
+};
+
+function cleanAmdcResponse(obj) {
+  if (!obj || !Array.isArray(obj.dns)) return false;
+  let modified = false;
+
+  for (const item of obj.dns) {
+    if (!item || !AMDC_HTTPS_ONLY_HOSTS[item.host]) continue;
+
+    const ips = [];
+    const seen = {};
+    if (Array.isArray(item.servers)) {
+      for (const srv of item.servers) {
+        if (!srv || !Array.isArray(srv.channels)) continue;
+        for (const ch of srv.channels) {
+          if (!ch || !Array.isArray(ch.ips)) continue;
+          for (const ip of ch.ips) {
+            if (ip && !seen[ip]) {
+              seen[ip] = true;
+              ips.push(ip);
+            }
+          }
+        }
+      }
+    }
+
+    item.safeAisles = 'https';
+    if (ips.length > 0) {
+      item.servers = [
+        {
+          channels: [
+            {
+              attributes: [
+                { cto: 10000, heartbeat: 0, port: 443, protocol: 'https', retry: 1, rto: 10000 }
+              ],
+              ips: ips
+            }
+          ]
+        }
+      ];
+    } else {
+      item.servers = [];
+    }
+    modified = true;
+    log('AMDC downgraded ' + item.host + ' -> HTTPS-only (' + ips.join(',') + ')');
+  }
+
+  return modified;
+}
 
 function neutralizeSplashContainer(containerObj) {
   if (!containerObj || typeof containerObj !== 'object') return false;
@@ -497,7 +538,13 @@ function handleResponse() {
   }
 
   let modified = false;
-  if (url.indexOf('mtop.taobao.wireless.home.splash.awesome.get') !== -1) {
+  if (url.indexOf('/amdc/mobileDispatch') !== -1) {
+    if (!isTaobaoAmdcRequest($request && $request.headers, '')) {
+      $done({});
+      return;
+    }
+    modified = cleanAmdcResponse(obj);
+  } else if (url.indexOf('mtop.taobao.wireless.home.splash.awesome.get') !== -1) {
     modified = cleanSplash(obj);
   } else if (
     url.indexOf('mtop.taobao.wireless.home.newface.awesome.newget') !== -1 ||
