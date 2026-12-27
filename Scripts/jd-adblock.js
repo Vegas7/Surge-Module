@@ -75,7 +75,7 @@ if (!rawBody) {
         modified = true;
       }
     } else if (functionId === 'basicConfig') {
-      if ((REMOVE_MSG_RECOMMEND || REMOVE_MY_RECOMMEND) && cleanBasicConfig(obj, stats, REMOVE_MSG_RECOMMEND, REMOVE_MY_RECOMMEND)) {
+      if (cleanBasicConfig(obj, stats, REMOVE_MSG_RECOMMEND, REMOVE_MY_RECOMMEND)) {
         modified = true;
       }
     } else if (functionId === 'msgConfig') {
@@ -486,7 +486,40 @@ function cleanBasicConfig(obj, stats, removeMsgRec, removeMyRec) {
     }
   }
 
-  if (changed) stats.push('disabled basicConfig recommend switches & cache');
+  // 关闭京东 api.m.jd.com 私有非 TLS 加密长连接与 HTTPDNS socketopt，避免每次翻页触发 3~4 次重试退避（1.5~2.5s 卡顿）
+  const fc = obj.data.JDFoundationConfig;
+  if (fc && fc.NetworkConfig && typeof fc.NetworkConfig === 'object') {
+    const nc = fc.NetworkConfig;
+    if (nc.encryptTransmission !== '0') {
+      nc.encryptTransmission = '0';
+      changed = true;
+    }
+    if (nc.encryptDomainList) {
+      nc.encryptDomainList = '';
+      changed = true;
+    }
+    if (nc.encryptFailedThreshold !== 0) {
+      nc.encryptFailedThreshold = 0;
+      changed = true;
+    }
+  }
+  const ht = obj.data.JDHttpToolKit;
+  if (ht && ht.httpdns && typeof ht.httpdns === 'object') {
+    if (ht.httpdns.httpdns !== '0') {
+      ht.httpdns.httpdns = '0';
+      changed = true;
+    }
+    if (ht.httpdns.socketopt !== '0') {
+      ht.httpdns.socketopt = '0';
+      changed = true;
+    }
+    if (ht.httpdns.socketBestIpOpt !== '0') {
+      ht.httpdns.socketBestIpOpt = '0';
+      changed = true;
+    }
+  }
+
+  if (changed) stats.push('disabled basicConfig encryptTransmission, httpdns & recommend switches');
   return changed;
 }
 
