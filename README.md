@@ -77,3 +77,18 @@
   - 精准拦截 MEGA iOS 底部第三方广告横幅（Google AdMob：`doubleclick*.net`、`googlesyndication*.com`、`2mdn*.net`、`adtrafficquality.google`、`fundingchoicesmessages.google.com`、`app-ads-services.com`），使用 `REJECT-NO-DROP` 立即返回拒绝使客户端立刻折叠底部广告位，不留空条也不阻塞加载。
   - 纯 `[Rule]` 模块，无需 MITM 与脚本，零性能损耗，完全兼容 MEGA 业务接口（`g.api.mega.co.nz`）的 SSL 证书锁定（Certificate Pinning）。
   - 说明：首页中部的蓝色 `Transfer.it` 官方推广卡片由证书锁定通道或客户端本地下发，无法通过代理移除，直接点击卡片右上角 `×` 关闭即可。
+
+### 大麦去广告
+- **模块文件**：`Modules/DamaiAdBlock.sgmodule`
+- **脚本文件**：`Scripts/damai-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/DamaiAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 清除大麦开屏广告与预加载广告（`mtop.damai.wireless.home.welcome`、`mtop.film.independentadvertiseapi.querypreloadadvlist`、`mtop.damai.wireless.home.startupconfig`）。
+  - 清除首页及全站弹窗/视频弹窗与顶部动效（`mtop.damai.mec.popup.get`、`mtop.damai.wireless.home.appglobalconfig` 及启动调度页 `dm_startup_dispatch_b`）。
+  - 清除首页悬浮广告/导航动效与侧边 AI 浮窗（`mtop.damai.wireless.home.float` 及首页 `pioneer_home` 顶部 `aiUrl` / `aiLottie*`）。
+  - 精准移除大麦 VIP 会员中心全屏推广大弹窗（`mtop.film.pfusercenter.membercenter.get.v2` 中的 `member_center_popup_v2` / type `8035`），完整保留会员等级、权益卡片与积分商城。
+  - 仅针对大麦 `appkey=23782110` 拦截明文 AMDC 调度（零干扰淘宝/高德地图/支付宝），配合 MTOP 网关及裸 IP 段（放行 `msgacs` 推送段）非 TLS `0-RTT` / QUIC 降级与 `zstd` 剥离，确保稳定纯域名 MITM。
+  - 可选模块参数：`removeSplash`、`removePopup`、`removeFloat`、`removeVipPopup`（默认均 `true`）、`removeHomeBanner`（首页推广大横幅，默认 `false`）、`debug`（默认 `false`）。
