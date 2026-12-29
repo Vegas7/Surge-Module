@@ -66,3 +66,14 @@
   - 移除「我的淘宝」底部「猜你喜欢 / 社区广场」（`basementTip`）与「领券中心」（`couponCardModule`）；完整支持新版 `mtop.taobao.reborn.mclaren.stream` 的 **SSE (`text/event-stream`)** 流式响应。
   - 仅针对淘宝 UA 拦截明文 AMDC 调度（`/amdc/mobileDispatch`，含域名与直连 IP），配合 MTOP 域名与阿里核心网关网段（放行 `msgacs` 推送段 `59.82.120.0/22`）的非 TLS 私有 `0-RTT` TCP/QUIC 降级及 `zstd` 剥离，实现纯域名 MITM（`guide-acs.m.taobao.com`、`trade-acs.m.taobao.com`、`acs.m.taobao.com`），不干扰高德地图/支付宝等其他阿里系 App，也无需重装清缓存。
   - 可选模块参数：`removeSplash`、`removeHomeIcons`、`removeHomeGongge`、`removeHomeCampaign`、`muteVideoTab`、`removeMyBasement`、`removeMyCoupon`（默认均 `true`）、`debug`（默认 `false`）。
+
+### MEGA 去广告
+- **模块文件**：`Modules/MegaAdBlock.sgmodule`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/MegaAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 精准拦截 MEGA iOS 底部第三方广告横幅（Google AdMob：`doubleclick*.net`、`googlesyndication*.com`、`2mdn*.net`、`adtrafficquality.google`、`fundingchoicesmessages.google.com`、`app-ads-services.com`），使用 `REJECT-NO-DROP` 立即返回拒绝使客户端立刻折叠底部广告位，不留空条也不阻塞加载。
+  - 纯 `[Rule]` 模块，无需 MITM 与脚本，零性能损耗，完全兼容 MEGA 业务接口（`g.api.mega.co.nz`）的 SSL 证书锁定（Certificate Pinning）。
+  - 说明：首页中部的蓝色 `Transfer.it` 官方推广卡片由证书锁定通道或客户端本地下发，无法通过代理移除，直接点击卡片右上角 `×` 关闭即可。

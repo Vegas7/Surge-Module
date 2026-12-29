@@ -1,0 +1,18 @@
+#!name=MEGA 去广告
+#!desc=移除 MEGA iOS 底部第三方广告横幅（Google AdMob / DoubleClick / GoogleSyndication / Funding Choices）。纯规则拦截，无需 MITM 与脚本，零性能损耗且不触发 MEGA API 证书锁定（SSL Pinning）。注：首页中部的官方 Transfer.it 推广卡片走证书锁定接口或本地硬编码，代理层无法去除，可直接点击卡片右上角 × 关闭。
+#!author=Vegas7
+#!homepage=https://github.com/Vegas7/Surge-Module
+#!category=去广告
+
+[Rule]
+# 拦截 MEGA 接入的 Google AdMob / DoubleClick / GoogleSyndication 广告请求与同意弹窗（使用 REJECT-NO-DROP 秒拒以立即折叠底部广告位）
+DOMAIN-SUFFIX,doubleclick-cn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,googlesyndication-cn.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,googlesyndication.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,2mdn-cn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,2mdn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,adtrafficquality.google,REJECT-NO-DROP
+DOMAIN,fundingchoicesmessages.google.com,REJECT-NO-DROP
+DOMAIN,adservice.google.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
