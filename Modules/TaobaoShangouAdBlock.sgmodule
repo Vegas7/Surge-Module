@@ -1,0 +1,42 @@
+#!name=淘宝闪购去广告
+#!desc=清除淘宝闪购（原饿了么）iOS 开屏广告及闪屏联动首页腰封广告（如老乡鸡等）、首页悬浮窗、天降红包等营销弹窗，并静音首页「超抢手/到店团购」卡片翻滚轮播动画、金刚位 APNG 动图/角标、二楼下拉引导及底栏「AI点外卖」Lottie/APNG 动效。
+#!system=ios
+#!category=AdBlock
+#!arguments=removeSplash:true,removeFloat:true,removeAnimations:true,removePopup:true,removeFeedAds:false,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告及闪屏联动首页腰封广告(默认 true)\nremoveFloat: 去除首页右下角悬浮窗、悬浮红包与底栏气泡引导(默认 true)\nremoveAnimations: 静音超抢手/到店团购卡片轮播动画、金刚位动图/角标、二楼下拉引导及底栏 AI 图标动效(默认 true)\nremovePopup: 去除天降红包、启动领券及「我的」页面营销弹窗(默认 true)\nremoveFeedAds: 可选隐藏商家列表中的「广告」推广商家(默认 false)\ndebug: 输出脚本调试日志(默认 false)
+
+[Rule]
+# 阻止淘宝闪购 MTOP 网关走 HTTP/3 (QUIC)，确保稳定回退标准 HTTPS
+AND,((DOMAIN,waimai-guide.ele.me),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,shopping.ele.me),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,alsc-buy2.ele.me),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,rsc-api.ele.me),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+# 阻止淘宝闪购 MTOP 网关走非 TLS 的私有 0-RTT 二进制协议（域名通道）
+AND,((DOMAIN,waimai-guide.ele.me),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,shopping.ele.me),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+
+# 拦截淘宝闪购专属 AMDC 调度域名
+DOMAIN,amdc.m.ele.me,REJECT-NO-DROP
+
+# 放行阿里 ACCS 推送长连接网段（msgacs，避免重连刷屏）
+AND,((IP-CIDR,59.82.120.0/22,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),DIRECT
+
+# 阻断本地缓存裸 IP 的非 TLS 私有 0-RTT TCP 连接（标准 HTTPS 流量不受影响），强制立即回退标准 TLS HTTPS
+AND,((IP-CIDR,58.221.0.0/16,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,59.82.0.0/16,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,106.11.0.0/16,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,203.119.128.0/17,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+
+[Script]
+# 仅针对淘宝闪购（Host: amdc.m.ele.me 或 eleme UA）拦截直连 IP 的明文 AMDC 调度（零干扰淘宝/大麦/高德/支付宝）
+Shangou-AMDC-Req = type=http-request,pattern=^https?:\/\/[^\/]+\/amdc\/mobileDispatch,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-shangou-adblock.js,argument=debug={{{debug}}},timeout=10
+
+# 剥离 MTOP 请求头的 zstd 编码，确保 Surge 自动解压 gzip 明文给响应脚本处理
+Shangou-Strip-Zstd = type=http-request,pattern=^https:\/\/(waimai-guide|shopping)\.ele\.me\/gw\/mtop\.alsc\.(eleme\.(bootup\.screen\.data\.get|miniapp\.(homepagev1(\.meishi)?|collection\.homepagev1)|bottomtab|trigger\.(opportunity\.query|respond\.v2))|upp\.tbet\.send|personal\.queryminecenter)\/,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-shangou-adblock.js,argument=debug={{{debug}}},timeout=10
+
+# 净化开屏与腰封广告、首页悬浮窗、组件动画、营销弹窗及可选商家列表广告
+Shangou-AdBlock = type=http-response,pattern=^https:\/\/(waimai-guide|shopping)\.ele\.me\/gw\/mtop\.alsc\.(eleme\.(bootup\.screen\.data\.get|miniapp\.(homepagev1(\.meishi)?|collection\.homepagev1)|bottomtab|trigger\.(opportunity\.query|respond\.v2))|upp\.tbet\.send|personal\.queryminecenter)\/,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/taobao-shangou-adblock.js,argument=removeSplash={{{removeSplash}}}&removeFloat={{{removeFloat}}}&removeAnimations={{{removeAnimations}}}&removePopup={{{removePopup}}}&removeFeedAds={{{removeFeedAds}}}&debug={{{debug}}},timeout=15
+
+[MITM]
+hostname = %APPEND% waimai-guide.ele.me, shopping.ele.me

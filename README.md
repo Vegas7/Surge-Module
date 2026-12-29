@@ -92,3 +92,22 @@
   - 精准移除大麦 VIP 会员中心全屏推广大弹窗（`mtop.film.pfusercenter.membercenter.get.v2` 中的 `member_center_popup_v2` / type `8035`），完整保留会员等级、权益卡片与积分商城。
   - 仅针对大麦 `appkey=23782110` 拦截明文 AMDC 调度（零干扰淘宝/高德地图/支付宝），配合 MTOP 网关及裸 IP 段（放行 `msgacs` 推送段）非 TLS `0-RTT` / QUIC 降级与 `zstd` 剥离，确保稳定纯域名 MITM。
   - 可选模块参数：`removeSplash`、`removePopup`、`removeFloat`、`removeVipPopup`（默认均 `true`）、`removeHomeBanner`（首页推广大横幅，默认 `false`）、`debug`（默认 `false`）。
+
+### 淘宝闪购去广告
+- **模块文件**：`Modules/TaobaoShangouAdBlock.sgmodule`
+- **脚本文件**：`Scripts/taobao-shangou-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/TaobaoShangouAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 清除淘宝闪购（原饿了么）开屏广告与闪屏联动首页腰封广告（如「周三吃鸡选老乡鸡」等 `spotlight` 横幅）：同时清空 `mtop.alsc.eleme.bootup.screen.data.get` 的冷启动选片（`campaignId`）与后台预加载列表（`items`），无需重装清缓存即可生效。
+  - 移除首页右下角悬浮窗（`suspension_template`）、悬浮红包（`home_float_redpacket_v1`）与底栏气泡引导（`bottomTabGuideV2`）。
+  - 静音恼人组件动画：
+    - 冻结首页「超抢手 / 到店团购」双卡（`miniapp_xsd_super_subsidy_new`）的自动翻滚轮播动画（每卡仅保留首项静态展示）。
+    - 移除金刚位图标区（`miniapp_xsd_kingkong_new`）的 APNG 促销动图（`promotionalAnimation`）与浮动角标（`kingKongTag`）。
+    - 移除首页二楼下拉引导动效（`home_secondFloor_guide_template`）与顶部导航 Lottie 动效（`home_navigation_atmosphere`）。
+    - 将底栏「AI点外卖」（`mtop.alsc.eleme.bottomtab`）的 Lottie 动画图标替换为原生静态 PNG，并清除 `AICHAT` 的 APNG 轮换动效。
+  - 屏蔽天降红包、启动领券与「我的」页面营销弹窗（`trigger.opportunity.query`、`trigger.respond.v2`、`upp.tbet.send`、`queryminecenter`）。
+  - 仅针对淘宝闪购（`Host: amdc.m.ele.me` / `eleme` UA）拦截明文 AMDC 调度（零干扰淘宝/大麦/高德/支付宝），并阻断 `waimai-guide.ele.me`、`shopping.ele.me` 及 `58.221.0.0/16` 等阿里网关段的非 TLS `0-RTT` TCP 与 QUIC。
+  - 可选模块参数：`removeSplash`、`removeFloat`、`removeAnimations`、`removePopup`（默认均 `true`）、`removeFeedAds`（隐藏商家列表「广告」推广店，默认 `false`）、`debug`（默认 `false`）。
