@@ -1,0 +1,47 @@
+#!name=BeautyCam 去广告
+#!desc=拦截 BeautyCam（美颜相机）iOS 开屏广告、全屏弹窗广告及第三方聚合广告（美图自家广告中台含容灾备用域名、穿山甲/Pangle、优量汇 GDT、百度百青藤、AppLovin、AdMob、Moloco、InMobi、Inneractive 等），纯规则模式零 MITM，完全兼容 api.meiyan.com 证书锁定。
+#!system=ios
+#!category=AdBlock
+
+[Rule]
+# 美图自家广告中台与容灾备用域名 / 广告素材 CDN
+DOMAIN,adui.tg.meitu.com,REJECT-NO-DROP
+DOMAIN,adui.meitubase.com,REJECT-NO-DROP
+DOMAIN,rabbit.tg.meitu.com,REJECT-NO-DROP
+DOMAIN,rb-tg.meitubase.com,REJECT-NO-DROP
+DOMAIN,mea.meitudata.com,REJECT-NO-DROP
+
+# 美图广告聚合与策略 SDK（Tianwen / Nexus / Baina）
+DOMAIN-SUFFIX,tatstm.com,REJECT-NO-DROP
+DOMAIN,api.firwinds.site,REJECT-NO-DROP
+
+# 穿山甲 / Pangle（国内及海外）
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangle.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,i18n-pglstatp.com,REJECT-NO-DROP
+DOMAIN,toblog.ctobsnssdk.com,REJECT-NO-DROP
+DOMAIN,analytics.oceanengine.com,REJECT-NO-DROP
+
+# 腾讯优量汇（GDT）
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN,sdk.e.qq.com,REJECT-NO-DROP
+DOMAIN,sdkquic.e.qq.com,REJECT-NO-DROP
+
+# 百度百青藤（MobAds）
+DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads.baidu.com,REJECT-NO-DROP
+DOMAIN,bgg.baidu.com,REJECT-NO-DROP
+
+# AppLovin MAX / Google AdMob / Moloco / Inneractive / InMobi
+DOMAIN-SUFFIX,applovin.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,applvn.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,doubleclick-cn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,googlesyndication-cn.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,googlesyndication.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,moloco.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,inner-active.mobi,REJECT-NO-DROP
+DOMAIN-SUFFIX,inmobi.com,REJECT-NO-DROP

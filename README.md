@@ -111,3 +111,15 @@
   - 屏蔽天降红包、启动领券与「我的」页面营销弹窗（`trigger.opportunity.query`、`trigger.respond.v2`、`upp.tbet.send`、`queryminecenter`）。
   - 仅针对淘宝闪购（`Host: amdc.m.ele.me` / `eleme` UA）拦截明文 AMDC 调度（零干扰淘宝/大麦/高德/支付宝），并阻断 `waimai-guide.ele.me`、`shopping.ele.me` 及 `58.221.0.0/16` 等阿里网关段的非 TLS `0-RTT` TCP 与 QUIC。
   - 可选模块参数：`removeSplash`、`removeFloat`、`removeAnimations`、`removePopup`（默认均 `true`）、`removeFeedAds`（隐藏商家列表「广告」推广店，默认 `false`）、`debug`（默认 `false`）。
+
+### BeautyCam（美颜相机）去广告
+- **模块文件**：`Modules/BeautyCamAdBlock.sgmodule`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/BeautyCamAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 拦截美图自家广告中台及其容灾备用域名（`adui.tg.meitu.com`、`adui.meitubase.com`、`rabbit.tg.meitu.com`、`rb-tg.meitubase.com`、`mea.meitudata.com`）与广告聚合策略（`tatstm.com`、`api.firwinds.site`）。
+  - 全面拦截 BeautyCam 接入的第三方广告 SDK（穿山甲/Pangle、优量汇 GDT、百度百青藤、AppLovin、Google AdMob、Moloco、Inneractive、InMobi），使用 `REJECT-NO-DROP` 让广告位立即失败折叠，彻底消除开屏广告与全屏弹窗广告。
+  - 纯 `[Rule]` 模块，无需 MITM 与脚本，零性能损耗，完全兼容核心业务域名 `api.meiyan.com` 的 SSL 证书锁定（Certificate Pinning）。
+  - 说明：首页顶部轮播动图卡片（如「马上拍」主题轮播）由启用证书锁定的 `api.meiyan.com` 下发，且素材与滤镜共用 `my-material` CDN，无法通过代理无损移除。
