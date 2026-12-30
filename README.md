@@ -155,3 +155,22 @@
   - 移除首页顶部签到红包等 LBA 广告消息蓝条（`main-page-assets` 中的 `pull3.msgs`）。
   - 独立配置 `m5.amap.com` / `ai.amap.com` / `amap-aos-info-nogw.amap.com` 的 QUIC 与非 TLS 私有 `0-RTT` 降级规则（放行 `59.82.120.0/22` ACCS 推送段），无需依赖其他模块即可独立运行。
   - 可选模块参数：`removeSplash`、`removeRightSaojie`、`removeHomeDrawerCards`、`removeHomeWeatherCard`、`removeHomeFeed`、`removeMyGuessLike`、`removePopup`（默认均 `true`）、`removeMyPromoCards`（可选移除我的页面活动横幅/推荐任务/热门活动，默认 `false`）、`debug`（默认 `false`）。
+
+### 航旅纵横去广告
+- **模块文件**：`Modules/UmetripAdBlock.sgmodule`
+- **脚本文件**：`Scripts/umetrip-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/UmetripAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 使用 Surge `binary-body-mode=true` 原生二进制模式与无损 Protobuf Wire 编解码器（不依赖 `BigInt` / `TextDecoder`，全版本 Surge JSC 兼容），精准净化航旅纵横 `/gateway/api/umetrip/native` 网关响应。
+  - 清除开屏广告：清空 `rpid=1000019`（`sns.umetrip.com`）开屏页广告条目与 `fantasy.umetrip.com/bidding` 竞价配置，将 `rpid=1000028`（`umestartup.umetrip.com`）广告超时参数归零，并拦截竞价域、埋点域与第三方开屏 SDK。
+  - 清除首页运营弹窗：清空 `rpid=1420002`（`appmsg.umetrip.com`）的「运营中心弹窗」（如燃油费活动弹窗等）及其活动排期。
+  - 净化首页探索页（`rpid=1000002`，`umehome.umetrip.com`）：
+    - 移除顶部广告 Banner（`首页最新广告位`）。
+    - 移除右上角礼包 / 里程积分兑换图标（完整保留右上角消息图标）。
+    - 移除下方「新人券包 / 优惠券待领取」横幅（`无行程首页底部条`）。
+    - 移除「周年庆活动」「航司政策 / 一元惊喜」等推广活动卡片，完整保留搜索框、主/子金刚位（机票/火车/打车/酒店/航班雷达/值机/行程统计）、发现目的地、本地服务与机场概览。
+  - 清除「领礼金」等营销推广红点（`rpid=1900001`，保留正常消息红点）。
+  - 可选模块参数：`removeSplash`、`removePopup`、`removeTopBanner`、`removeTopGiftIcon`、`removeBottomCoupon`、`removeHomePromoCards`、`removeRedDotPromo`（默认均 `true`）、`debug`（默认 `false`）。

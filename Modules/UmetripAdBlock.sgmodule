@@ -1,0 +1,38 @@
+#!name=航旅纵横去广告
+#!desc=无损解析航旅纵横 iOS 二进制 Protobuf 网关响应，精准去除开屏广告、首页运营弹窗、顶部广告 Banner、右上角礼包/积分图标、下方新人优惠券横幅、首页推广活动卡片及「领礼金」推广红点，完整保留航班动态、搜索框、消息入口、机票/火车/值机/雷达等核心功能。
+#!system=ios
+#!category=AdBlock
+#!arguments=removeSplash:true,removePopup:true,removeTopBanner:true,removeTopGiftIcon:true,removeBottomCoupon:true,removeHomePromoCards:true,removeRedDotPromo:true,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告（rpid 1000019 开屏页、rpid 1000028 广告超时归零及竞价/第三方广告 SDK）(默认 true)\nremovePopup: 去除首页运营中心弹窗（rpid 1420002，如燃油费活动弹窗等）(默认 true)\nremoveTopBanner: 移除首页顶部广告 Banner（rpid 1000002 首页最新广告位）(默认 true)\nremoveTopGiftIcon: 移除首页右上角礼包/里程积分兑换图标（保留消息图标）(默认 true)\nremoveBottomCoupon: 移除首页下方「新人券包 / 优惠券待领取」横幅(默认 true)\nremoveHomePromoCards: 移除首页「周年庆活动」「航司政策/一元惊喜」等推广活动卡片（保留金刚位、航班服务与目的地/本地服务）(默认 true)\nremoveRedDotPromo: 移除「领礼金」等营销推广红点（保留正常消息红点）(默认 true)\ndebug: 输出脚本调试日志(默认 false)
+
+[Rule]
+# 阻止航旅纵横核心网关走 HTTP/3 (QUIC)，确保稳定 MITM
+AND,((DOMAIN,umehome.umetrip.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,sns.umetrip.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,umestartup.umetrip.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,appmsg.umetrip.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+# 拦截航旅纵横广告竞价、废弃资源与行为埋点域名
+DOMAIN,fantasy.umetrip.com,REJECT-NO-DROP
+DOMAIN,discardrp.umetrip.com,REJECT-NO-DROP
+DOMAIN,analytics.umetrip.com,REJECT-NO-DROP
+DOMAIN,sensors.umetrip.com.cn,REJECT-NO-DROP
+
+# 拦截第三方开屏/监测广告 SDK（含实测 ctrmi 监测及穿山甲/优量汇/百度）
+DOMAIN-SUFFIX,ctrmi.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN,sdk.e.qq.com,REJECT-NO-DROP
+DOMAIN,sdkquic.e.qq.com,REJECT-NO-DROP
+DOMAIN,mobads.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
+
+[Script]
+# 无损编辑航旅纵横原生网关 Protobuf 响应（开屏、弹窗、首页卡片/横幅/图标、推广红点）
+Umetrip-AdBlock = type=http-response,pattern=^https?:\/\/(umehome|sns|umestartup|appmsg|home|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native,requires-body=true,binary-body-mode=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/umetrip-adblock.js,argument=removeSplash={{{removeSplash}}}&removePopup={{{removePopup}}}&removeTopBanner={{{removeTopBanner}}}&removeTopGiftIcon={{{removeTopGiftIcon}}}&removeBottomCoupon={{{removeBottomCoupon}}}&removeHomePromoCards={{{removeHomePromoCards}}}&removeRedDotPromo={{{removeRedDotPromo}}}&debug={{{debug}}},timeout=15
+
+[MITM]
+hostname = %APPEND% umehome.umetrip.com, sns.umetrip.com, umestartup.umetrip.com, appmsg.umetrip.com, home.umetrip.com, startup.umetrip.com
