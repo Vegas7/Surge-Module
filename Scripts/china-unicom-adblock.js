@@ -263,10 +263,12 @@ function cleanFuInter(obj) {
 }
 
 function cleanServiceReminder(obj) {
-  if (!REMOVE_HOME_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  if (Object.keys(obj.data).length === 0) return false;
-  obj.data = {};
-  log('serviceReminder: cleared service reminder promo marquee');
+  if (!REMOVE_HOME_PROMO || !obj || typeof obj !== 'object') return false;
+  if (obj.code === '9999' && obj.data === null) return false;
+  obj.code = '9999';
+  obj.data = null;
+  obj.desc = '';
+  log('serviceReminder: disabled service reminder promo bar (code=9999, data=null)');
   return true;
 }
 
