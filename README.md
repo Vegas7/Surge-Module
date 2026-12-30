@@ -148,10 +148,10 @@
   ```
 - **核心特性**：
   - 清除高德地图开屏广告：`http-request` 直接以空 `multipart/form-data` 短路实时开屏（`amap-aos-info-nogw.amap.com/ws/aos/alimama/splash_screen_rt`，省去 380KB+ 开屏图下载），并清空预加载开屏（`m5.amap.com/ws/valueadded/alimama/splash_screen`）。
-  - 移除地图首页右侧「扫街榜」浮球图标（`main-page-aiqs` 中 `UserAssetsVirtualCard.bizData.newIcon`）。
-  - 精准净化首页下方抽屉 **SSE (`text/event-stream`)** 流式卡片（`ai.amap.com/v1/ai_rec/home_qs`）：剔除「扫街榜 / 发现附近好店 / 精选榜单」及顺风车车主招募、超划算商品、众验答题等推广卡片，完整保留常去地点、通勤路线、导航接续与实时天气等实用卡片，并维持连续 `seq` 序号。
+  - 移除地图首页右侧「扫街榜」浮球图标（`main-page-aiqs` 中 `UserAssetsVirtualCard.bizData.newIcon` 显式置 `switch: "0"`，并覆写 AOCS 云控 `operation_layer` / `MaphomeOperateConfig` / `floating_window`）。
+  - 精准净化首页下方抽屉 **SSE (`text/event-stream`)** 流式卡片（`ai.amap.com/v1/ai_rec/home_qs`）：剔除「扫街榜 / 发现附近好店 / 精选榜单」、方块天气卡片及顺风车车主招募、超划算商品、众验答题等卡片，完整保留常去地点、通勤路线、导航接续（及地图左下角天气角标），并维持连续 `seq` 序号。
   - 移除首页最下方「关注 / 推荐 / 附近 / 新鲜事 / 美食 / 周末出游」内容流：同时拦截 `home_qs` 中的 `content_center_feed` 触发卡片与 `m5.amap.com/ws/info_bff/contentFeed` 响应。
   - 移除「我的」页面「猜你喜欢」：`profile/index/nodefaasv3` 移除 `ContentCenterFeedCard`，并同步清空我的页面 `contentFeed`；完整保留足迹、车主服务（语音包/车标/加油/洗车）与订单/收藏/家人地图等核心卡片。
   - 移除首页顶部签到红包等 LBA 广告消息蓝条（`main-page-assets` 中的 `pull3.msgs`）。
   - 独立配置 `m5.amap.com` / `ai.amap.com` / `amap-aos-info-nogw.amap.com` 的 QUIC 与非 TLS 私有 `0-RTT` 降级规则（放行 `59.82.120.0/22` ACCS 推送段），无需依赖其他模块即可独立运行。
-  - 可选模块参数：`removeSplash`、`removeRightSaojie`、`removeHomeDrawerCards`、`removeHomeFeed`、`removeMyGuessLike`、`removePopup`（默认均 `true`）、`removeMyPromoCards`（可选移除我的页面活动横幅/推荐任务/热门活动，默认 `false`）、`debug`（默认 `false`）。
+  - 可选模块参数：`removeSplash`、`removeRightSaojie`、`removeHomeDrawerCards`、`removeHomeWeatherCard`、`removeHomeFeed`、`removeMyGuessLike`、`removePopup`（默认均 `true`）、`removeMyPromoCards`（可选移除我的页面活动横幅/推荐任务/热门活动，默认 `false`）、`debug`（默认 `false`）。

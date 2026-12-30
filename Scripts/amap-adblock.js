@@ -18,6 +18,7 @@ function parseArgs(raw) {
     removeSplash: true,
     removeRightSaojie: true,
     removeHomeDrawerCards: true,
+    removeHomeWeatherCard: true,
     removeHomeFeed: true,
     removeMyGuessLike: true,
     removePopup: true,
@@ -104,21 +105,24 @@ function isPromoMsg(msg) {
 }
 
 // ---------- 4. ai_rec/home_qs 抽屉卡片判断 ----------
-const SAFE_DRAWER_RE = /分时天气查询工具|今日.{1,10}天气|常去地点|通勤路线规划|导航接续|QSLocalCardContainer/;
+const SAFE_DRAWER_RE = /常去地点|通勤路线规划|导航接续|QSLocalCardContainer/;
+const WEATHER_DRAWER_RE = /分时天气查询工具|今日.{1,10}天气/;
 const PROMO_DRAWER_RE = /发现附近好店|高德扫街榜|扫街榜|每日必看的精选榜单|随时发现周边好去处|拆分榜单卡|rankLanding|跨年榜|小吃榜|电影院榜|桌游密玩榜|必吃榜|好店榜|顺风车车主招募卡|成为车主|注册顺风车|为你发现隐藏的好价|低价抢先囤|超划算|商品工具|众验卡|众验主图任务|答题得|帮助他人少走弯路|biz_80032/;
 
 function isSafeDrawerText(str) {
   return SAFE_DRAWER_RE.test(str);
 }
 
-function isPromoDrawerCard(str, fnType) {
+function shouldDropDrawerCard(str, fnType) {
+  if (cfg.removeHomeWeatherCard && WEATHER_DRAWER_RE.test(str)) return true;
+  if (!cfg.removeHomeDrawerCards) return false;
   if (fnType === "biz_80032") return true;
   if (isSafeDrawerText(str)) return false;
   return PROMO_DRAWER_RE.test(str);
 }
 
 function handleHomeQsSSE(rawBody) {
-  if (!cfg.removeHomeDrawerCards && !cfg.removeHomeFeed) return null;
+  if (!cfg.removeHomeDrawerCards && !cfg.removeHomeWeatherCard && !cfg.removeHomeFeed) return null;
 
   // 兼容 \r\n\r\n 与 \n\n 分隔
   const sep = rawBody.includes("\r\n\r\n") ? "\r\n\r\n" : "\n\n";
@@ -178,8 +182,8 @@ function handleHomeQsSSE(rawBody) {
       continue;
     }
 
-    // B. 过滤首页下方抽屉中的扫街榜/发现附近好店及推广卡片（仅针对 qs_feeds）
-    if (cfg.removeHomeDrawerCards && modType === "qs_feeds") {
+    // B. 过滤首页下方抽屉中的扫街榜/发现附近好店、推广卡片与方块天气卡（仅针对 qs_feeds）
+    if ((cfg.removeHomeDrawerCards || cfg.removeHomeWeatherCard) && modType === "qs_feeds") {
       const container = cd && cd.data && cd.data.modules && cd.data.modules.AiCardContainer_0;
       const containerData = container && container.data;
       const fnType = containerData && containerData.functionType;
@@ -188,7 +192,7 @@ function handleHomeQsSSE(rawBody) {
       if (containerData && Array.isArray(containerData.list) && containerData.list.length > 0) {
         const before = containerData.list.length;
         const containerTitle = String(containerData.title || "");
-        if (isPromoDrawerCard(containerTitle, fnType)) {
+        if (shouldDropDrawerCard(containerTitle, fnType)) {
           droppedCards += before;
           modified = true;
           log(`home_qs dropped qs_feeds container title="${containerTitle}" fn=${fnType || ""}`);
@@ -196,7 +200,7 @@ function handleHomeQsSSE(rawBody) {
         }
         containerData.list = containerData.list.filter((item) => {
           const itemStr = JSON.stringify(item);
-          return !isPromoDrawerCard(itemStr, fnType);
+          return !shouldDropDrawerCard(itemStr, fnType);
         });
         const removedHere = before - containerData.list.length;
         if (removedHere > 0) {
@@ -207,7 +211,7 @@ function handleHomeQsSSE(rawBody) {
             continue;
           }
         }
-      } else if (isPromoDrawerCard(wholeStr, fnType)) {
+      } else if (shouldDropDrawerCard(wholeStr, fnType)) {
         droppedCards += 1;
         modified = true;
         log(`home_qs dropped promo qs_feeds block (orig seq=${evt.seq})`);

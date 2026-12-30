@@ -2,8 +2,8 @@
 #!desc=清除高德地图 iOS 开屏广告、地图右侧「扫街榜」浮球图标、首页下方抽屉「扫街榜 / 发现附近好店」及推广卡片、底部「关注 / 推荐 / 附近 / 新鲜事 / 美食 / 周末出游」内容流、首页推广蓝条消息以及「我的」页面「猜你喜欢」，保留导航、路线、常去地点、天气、足迹与车主服务等核心功能。
 #!system=ios
 #!category=AdBlock
-#!arguments=removeSplash:true,removeRightSaojie:true,removeHomeDrawerCards:true,removeHomeFeed:true,removeMyGuessLike:true,removePopup:true,removeMyPromoCards:false,debug:false
-#!arguments-desc=removeSplash: 去除开屏广告（实时与预加载）(默认 true)\nremoveRightSaojie: 移除地图首页右侧「扫街榜」浮球图标(默认 true)\nremoveHomeDrawerCards: 移除首页下方「扫街榜 / 发现附近好店 / 精选榜单」及顺风车招募/超划算/众验推广卡片（保留常去地点/通勤/天气）(默认 true)\nremoveHomeFeed: 移除首页最下方「关注 / 推荐 / 附近 / 新鲜事 / 美食 / 周末出游」内容信息流(默认 true)\nremoveMyGuessLike: 移除「我的」页面「猜你喜欢」模块(默认 true)\nremovePopup: 移除首页顶部签到红包等推广消息蓝条(默认 true)\nremoveMyPromoCards: 可选移除「我的」页面活动横幅/推荐任务/热门活动卡片(默认 false)\ndebug: 输出脚本调试日志(默认 false)
+#!arguments=removeSplash:true,removeRightSaojie:true,removeHomeDrawerCards:true,removeHomeWeatherCard:true,removeHomeFeed:true,removeMyGuessLike:true,removePopup:true,removeMyPromoCards:false,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告（实时与预加载）(默认 true)\nremoveRightSaojie: 移除地图首页右侧「扫街榜」浮球图标(默认 true)\nremoveHomeDrawerCards: 移除首页下方「扫街榜 / 发现附近好店 / 精选榜单」及顺风车招募/超划算/众验推广卡片（保留常去地点/通勤/导航接续）(默认 true)\nremoveHomeWeatherCard: 移除首页下方抽屉中的方块天气卡片（保留地图左下角天气角标）(默认 true)\nremoveHomeFeed: 移除首页最下方「关注 / 推荐 / 附近 / 新鲜事 / 美食 / 周末出游」内容信息流(默认 true)\nremoveMyGuessLike: 移除「我的」页面「猜你喜欢」模块(默认 true)\nremovePopup: 移除首页顶部签到红包等推广消息蓝条(默认 true)\nremoveMyPromoCards: 可选移除「我的」页面活动横幅/推荐任务/热门活动卡片(默认 false)\ndebug: 输出脚本调试日志(默认 false)
 
 [Rule]
 # 阻止高德地图核心 API 走 HTTP/3 (QUIC)，确保稳定回退标准 HTTPS
@@ -29,7 +29,7 @@ AND,((IP-CIDR,203.119.128.0/17,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,(
 AMap-Splash-RT-Req = type=http-request,pattern=^https:\/\/amap-aos-info-nogw\.amap\.com\/ws\/aos\/alimama\/splash_screen_rt,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/amap-adblock.js,argument=removeSplash={{{removeSplash}}}&debug={{{debug}}},timeout=10
 
 # 净化开屏预加载、首页右侧扫街榜浮球与运营图层、首页消息蓝条、首页抽屉榜单卡片与底部信息流（SSE + JSON）、我的页面猜你喜欢
-AMap-AdBlock = type=http-response,pattern=^https:\/\/(m5\.amap\.com\/ws\/(valueadded\/alimama\/splash_screen|faas\/amap-navigation\/(main-page-aiqs|main-page-assets)|info_bff\/contentFeed|shield\/(dsp\/profile\/index\/nodefaasv3|frogserver\/aocs\/updatable))|ai\.amap\.com\/v1\/ai_rec\/home_qs),requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/amap-adblock.js,argument=removeSplash={{{removeSplash}}}&removeRightSaojie={{{removeRightSaojie}}}&removeHomeDrawerCards={{{removeHomeDrawerCards}}}&removeHomeFeed={{{removeHomeFeed}}}&removeMyGuessLike={{{removeMyGuessLike}}}&removePopup={{{removePopup}}}&removeMyPromoCards={{{removeMyPromoCards}}}&debug={{{debug}}},timeout=20
+AMap-AdBlock = type=http-response,pattern=^https:\/\/(m5\.amap\.com\/ws\/(valueadded\/alimama\/splash_screen|faas\/amap-navigation\/(main-page-aiqs|main-page-assets)|info_bff\/contentFeed|shield\/(dsp\/profile\/index\/nodefaasv3|frogserver\/aocs\/updatable))|ai\.amap\.com\/v1\/ai_rec\/home_qs),requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/amap-adblock.js,argument=removeSplash={{{removeSplash}}}&removeRightSaojie={{{removeRightSaojie}}}&removeHomeDrawerCards={{{removeHomeDrawerCards}}}&removeHomeWeatherCard={{{removeHomeWeatherCard}}}&removeHomeFeed={{{removeHomeFeed}}}&removeMyGuessLike={{{removeMyGuessLike}}}&removePopup={{{removePopup}}}&removeMyPromoCards={{{removeMyPromoCards}}}&debug={{{debug}}},timeout=20
 
 [MITM]
 hostname = %APPEND% m5.amap.com, ai.amap.com, amap-aos-info-nogw.amap.com
