@@ -283,8 +283,18 @@ function handleResponse() {
         for (const item of obj.data.mapBizList) {
           if (!item || !item.bizData || typeof item.bizData !== "object") continue;
           if (item.bizData.newIcon && isSaojieIcon(item.bizData.newIcon)) {
-            log(`main-page-aiqs removed right saojie icon (${item.dataKey})`);
-            delete item.bizData.newIcon;
+            log(`main-page-aiqs disabled right saojie icon (${item.dataKey})`);
+            // 显式下发 switch="0" 覆盖客户端本地缓存，避免删字段后回退显示默认扫街榜浮球
+            item.bizData.newIcon = {
+              aosBizType: 0,
+              icon: "",
+              lottieUrl: "",
+              name: "",
+              scheme: "",
+              switch: "0",
+              userGroupType: "",
+              widgetType: 0,
+            };
             modified = true;
           }
         }
@@ -296,6 +306,31 @@ function handleResponse() {
           log(`main-page-aiqs filtered ${before - obj.data.cardList.length} cardList items`);
           modified = true;
         }
+      }
+    }
+  }
+
+  // 5.3b AOCS 云控配置: m5.amap.com/ws/shield/frogserver/aocs/updatable/*
+  //      通过 status=1 + 空 value 强制覆写客户端本地缓存（清除右中红圈「扫街榜 2026」运营图层等）
+  else if (/\/ws\/shield\/frogserver\/aocs\/updatable\b/i.test(url)) {
+    if (obj && obj.data && typeof obj.data === "object") {
+      const clearKeys = [];
+      if (cfg.removeRightSaojie) {
+        clearKeys.push("operation_layer", "MaphomeOperateConfig", "floating_window");
+      }
+      if (cfg.removeSplash) {
+        clearKeys.push("SplashScreenControl", "splashscreen", "splashview_config");
+      }
+      let cleared = 0;
+      for (const k of clearKeys) {
+        if (obj.data[k] && typeof obj.data[k] === "object") {
+          obj.data[k] = { status: 1, version: "", value: "" };
+          cleared += 1;
+          modified = true;
+        }
+      }
+      if (cleared > 0) {
+        log(`aocs/updatable force-cleared ${cleared} config key(s)`);
       }
     }
   }
