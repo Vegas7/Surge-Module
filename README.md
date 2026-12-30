@@ -136,5 +136,8 @@
   - 清除首页与「我的」页面右上角闪动 GIF 推广图标（如「10元」红包/签到）：净化共用接口 `mobileserviceNine/api/v1/index/queryCfig`（`signImg` / `signedImg` / `pageListItem`）、`queryIndexCfig` 与 `navHome` 顶部动图。
   - 移除首页右侧悬浮「AI客服 / 通通」机器人组件（`fuInter` 中的 `HomeFusion.fuchuangAdv_A8`）。
   - 拦截首页弹窗（`homePopUpActivityNew.htm`、`queryPushMessage`、`getCustomerManagerWindow`）。
-  - 净化首页及「我的」推广模块：移除顶部「您的套餐待升级」大背景推广图（`HomeFusion.backGroundQuery`）、服务提醒推广条（`serviceReminder`）、「年终大促 · 套餐试用送话费」卡片（`query517Active`）、底栏「送话费」推广图标（`HomeFusion.bottomLabel.bottomMallKey`）及「我的」文案广告（`copywritingAdvertisement`），保留余额/流量/语音/积分卡片及话费/充值/查账单等核心功能。
-  - 可选模块参数：`removeSplash`、`removePopup`、`removeFloat`、`removeTopFlashIcon`、`removeHomeHeaderAd`、`removeHomePromo`（默认均 `true`）、`debug`（默认 `false`）。
+  - 净化首页及「我的」推广模块：
+    - 首页：移除顶部「您的套餐待升级」大背景推广图（`HomeFusion.backGroundQuery`）、服务提醒推广条（`serviceReminder`）、「年终大促 · 套餐试用送话费」卡片（`query517Active`）及侧边/底栏「送话费」推广图标（`HomeFusion.bottomLabel.bottomMallKey`），保留余额/流量/语音/积分卡片及话费/充值/查账单等核心功能。
+    - 「我的」页面：移除顶部「加二宽」标签（`getMyUnicomDate`）、「我的套餐」内「不换号升套餐 / 赠1年视频会员」动图卡与横幅（`newUserInfo`）、「二宽>」与被替换的「爆款套餐/省钱套餐」（`aggregateFloorConfig`）、「我的设备」卖手机卡片（`getDeviceInfo`）、「领权益 / 领20元 / 套餐升级 / 套餐变更 / 100GB」两排网格（`precisionKeyAndActivity`），以及下方推荐/积分/彩铃动图与文案广告（`myRecommend`、`myPoints`、`myColorfulRingtone`、`copywritingAdvertisement`）。
+  - 清除侧边/底栏「我的」活动红点（`getClientNoticeProIds.htm`）及「我的」页面各模块红点角标（`redDotSwitch` / `showRedDotFlag` / `myPointsRedShowFlag`）。
+  - 可选模块参数：`removeSplash`、`removePopup`、`removeFloat`、`removeTopFlashIcon`、`removeHomeHeaderAd`、`removeHomePromo`、`removeMyPromo`、`removeRedDot`（默认均 `true`）、`debug`（默认 `false`）。
