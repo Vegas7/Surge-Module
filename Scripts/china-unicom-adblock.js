@@ -224,6 +224,12 @@ function cleanQueryIndexCfig(obj) {
     }
   }
 
+  if (REMOVE_MY_PROMO && d.myDeviceSwitchFlag && d.myDeviceSwitchFlag !== '0') {
+    d.myDeviceSwitchFlag = '0';
+    modified = true;
+    log('queryIndexCfig: disabled myDeviceSwitchFlag');
+  }
+
   return modified;
 }
 
@@ -345,17 +351,40 @@ function cleanMyNewUserInfo(obj) {
   const d = obj.data;
   let modified = false;
 
-  // Right vertical GIF card (不换号 升套餐 / 赠1年会员)
+  // Right vertical GIF card (不换号 升套餐 / 赠1年会员):
+  // Return an explicit unsuccessful stub rather than [] so the client overwrites any disk-cached card
   if (Array.isArray(d.cardDatas) && d.cardDatas.length > 0) {
-    d.cardDatas = [];
+    d.cardDatas = [
+      {
+        cardDataIsSuccess: false,
+        cardFloorBackgroundImgSrc: '',
+        cardFloorButtonUrl: '',
+        cardFloorType: ''
+      }
+    ];
     modified = true;
-    log('newUserInfo: removed cardDatas (不换号升套餐/赠1年会员)');
+    log('newUserInfo: disabled cardDatas (不换号升套餐/赠1年会员)');
   }
-  // Bottom-left horizontal banner (限时赠1年视频会员 / 一键升级)
-  if (d.myPackagePackageZone) {
-    d.myPackagePackageZone = null;
+  if (Array.isArray(d.weiXiBuriedPointVOs) && d.weiXiBuriedPointVOs.length > 0) {
+    d.weiXiBuriedPointVOs = [];
     modified = true;
-    log('newUserInfo: removed myPackagePackageZone (限时赠1年视频会员)');
+  }
+
+  // Bottom-left horizontal banner (限时赠1年视频会员 / 一键升级):
+  // Return empty-string fields rather than null so the client overwrites cached banner instead of falling back
+  if (d.myPackagePackageZone && typeof d.myPackagePackageZone === 'object') {
+    d.myPackagePackageZone = {
+      imgSrc: '',
+      linkUrl: '',
+      templateType: '',
+      productPropertyList: []
+    };
+    modified = true;
+    log('newUserInfo: cleared myPackagePackageZone (限时赠1年视频会员)');
+  }
+  if (d.myPackagePackageZoneBuriedPointVO && typeof d.myPackagePackageZoneBuriedPointVO === 'object') {
+    d.myPackagePackageZoneBuriedPointVO = {};
+    modified = true;
   }
 
   return modified;
@@ -368,10 +397,12 @@ function cleanMyAggregateFloorConfig(obj) {
   const d = obj.data;
   let modified = false;
 
-  if (REMOVE_MY_PROMO && d.aggregateFloorMore) {
-    d.aggregateFloorMore = null;
-    modified = true;
-    log('aggregateFloorConfig: removed aggregateFloorMore (二宽>)');
+  if (REMOVE_MY_PROMO && d.aggregateFloorMore && typeof d.aggregateFloorMore === 'object') {
+    if (d.aggregateFloorMore.title || d.aggregateFloorMore.titleUrl) {
+      d.aggregateFloorMore = { title: '', titleUrl: '' };
+      modified = true;
+      log('aggregateFloorConfig: cleared aggregateFloorMore (二宽>)');
+    }
   }
 
   const slots = ['couponCollectionCenter', 'myPacks', 'myOrder', 'browsingHistory', 'shoppingCart'];
@@ -405,27 +436,50 @@ function cleanMyAggregateFloorConfig(obj) {
 
 function cleanMyDeviceInfo(obj) {
   if (!obj || !obj.data || typeof obj.data !== 'object') return false;
+  const d = obj.data;
+  let modified = false;
+
   if (REMOVE_MY_PROMO) {
-    obj.data = null;
-    log('getDeviceInfo: removed My Device phone promo card');
-    return true;
+    if (d.showType !== '0') { d.showType = '0'; modified = true; }
+    if (d.leftData && typeof d.leftData === 'object' && d.leftData.deviceMarketShow !== false) {
+      d.leftData.deviceMarketShow = false;
+      modified = true;
+    }
+    if (Array.isArray(d.rightData) && d.rightData.length > 0) {
+      d.rightData = [];
+      modified = true;
+    }
+    if (d.defaultData && typeof d.defaultData === 'object' && Object.keys(d.defaultData).length > 0) {
+      d.defaultData = {};
+      modified = true;
+    }
   }
-  if (REMOVE_RED_DOT && obj.data.showRedDotFlag && obj.data.showRedDotFlag !== '0') {
-    obj.data.showRedDotFlag = '0';
-    log('getDeviceInfo: cleared red dot');
-    return true;
+  if ((REMOVE_RED_DOT || REMOVE_MY_PROMO) && d.showRedDotFlag && d.showRedDotFlag !== '0') {
+    d.showRedDotFlag = '0';
+    modified = true;
   }
-  return false;
+
+  if (modified) log('getDeviceInfo: disabled My Device promo display & red dot');
+  return modified;
 }
 
 function cleanMyPrecisionActivity(obj) {
   if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  if (Array.isArray(obj.data.goods) && obj.data.goods.length > 0) {
-    log('precisionKeyAndActivity: cleared ' + obj.data.goods.length + ' promo grid items (领权益/套餐升级等)');
-    obj.data.goods = [];
-    return true;
+  const d = obj.data;
+  let modified = false;
+
+  // Set precisionKeyAndActivityMoveOut = "1" so the client hides the floor instead of falling back to default icons
+  if (d.precisionKeyAndActivityMoveOut !== '1') {
+    d.precisionKeyAndActivityMoveOut = '1';
+    modified = true;
   }
-  return false;
+  if (Array.isArray(d.goods) && d.goods.length > 0) {
+    log('precisionKeyAndActivity: moved out & cleared ' + d.goods.length + ' promo grid items');
+    d.goods = [];
+    modified = true;
+  }
+
+  return modified;
 }
 
 function cleanMyRecommend(obj) {
