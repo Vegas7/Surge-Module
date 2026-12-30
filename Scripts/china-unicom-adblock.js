@@ -22,29 +22,13 @@
  *  5. Homepage Top Background Promo Banner (`removeHomeHeaderAd`):
  *     - `/clientIndex/homefusion/fuInter`: clears `HomeFusion.backGroundQuery.result = []`
  *       (removes「您的套餐待升级」giant header promo banner).
- *  6. Homepage Promo Cards & Sidebar Tab Icon (`removeHomePromo`):
+ *  6. Homepage & My Page Promo Cards (`removeHomePromo`):
  *     - `/clientIndex/v1/api/serviceReminder`: clears `data = {}` (服务提醒跑马灯).
  *     - `/clientIndex/v1/api/query517Active`: disables `homeShowFlag` / `myShowFlag` /
  *       `searchShowFlag` and empties `central` & `top` (年终大促 · 套餐试用送话费).
  *     - `/clientIndex/homefusion/fuInter`: clears `HomeFusion.bottomLabel.bottomMallKey.bottomPicInfoVo`
- *       (removes「送话费」red-envelope promo override on bottom/side tab).
- *  7. My Page Promo Cards (`removeMyPromo`):
- *     - `/clientMyPage/v1/api/getMyUnicomDate`: removes「加二宽」promo tag next to member level.
- *     - `/clientMyPage/v1/api/newUserInfo`: removes right GIF「不换号 升套餐 / 赠1年会员」(`cardDatas`)
- *       and bottom-left「限时赠1年视频会员 / 一键升级」banner (`myPackagePackageZone`), preserving
- *       package / broadband / sub-card / contract info.
- *     - `/clientMyPage/v1/api/aggregateFloorConfig`: removes「二宽>」(`aggregateFloorMore`) and
- *       promo-hijacked items (`爆款套餐` / `省钱套餐` when carrying `queryGeneralResp`).
- *     - `/clientMyPage/v1/api/getDeviceInfo`: removes「我的设备」phone-selling card (`data = null`).
- *     - `/clientMyPage/v1/api/precisionKeyAndActivity`: clears「领权益 / 领20元 / 套餐升级 / 套餐变更 / 100GB」grid (`goods = []`).
- *     - `/clientMyPage/v1/api/myRecommend`: disables「苹果新品 / 积分商城」recommendations.
- *     - `/clientMyPage/v1/api/myPoints` & `/clientMyPage/v1/api/myColorfulRingtone`: hides animated GIF promo cards.
+ *       (removes「送话费」red-envelope promo override on bottom tab).
  *     - `/clientMyPage/v1/api/copywritingAdvertisement`: clears `data = null`.
- *  8. Red Dots & Unread Activity Badges (`removeRedDot`):
- *     - `/mobileService/activity/getClientNoticeProIds.htm`: clears `data.ids = []`, `data.count = 0`
- *       (removes sidebar「我的」tab activity red dot).
- *     - Disables `redDotSwitch` / `cornerMarkData` in `aggregateFloorConfig`, `showRedDotFlag` in
- *       `getDeviceInfo`, and `myPointsRedShowFlag` in `myPoints`.
  */
 
 'use strict';
@@ -72,8 +56,6 @@ const REMOVE_FLOAT = args.removeFloat !== false;
 const REMOVE_TOP_FLASH_ICON = args.removeTopFlashIcon !== false;
 const REMOVE_HOME_HEADER_AD = args.removeHomeHeaderAd !== false;
 const REMOVE_HOME_PROMO = args.removeHomePromo !== false;
-const REMOVE_MY_PROMO = args.removeMyPromo !== false;
-const REMOVE_RED_DOT = args.removeRedDot !== false;
 const DEBUG = args.debug === true;
 
 function log(msg) {
@@ -129,18 +111,6 @@ function cleanHomePopUp(obj) {
   obj.msg = '弹窗返回空';
   obj.data = null;
   log('homePopUpActivityNew: neutralized homepage popup');
-  return true;
-}
-
-function cleanNoticeProIds(obj) {
-  if (!REMOVE_RED_DOT || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  const hasIds = Array.isArray(d.ids) && d.ids.length > 0;
-  const hasCount = typeof d.count === 'number' && d.count > 0;
-  if (!hasIds && !hasCount) return false;
-  log('getClientNoticeProIds: cleared ' + (d.count || (d.ids && d.ids.length) || 0) + ' activity notice badge(s)');
-  d.ids = [];
-  d.count = 0;
   return true;
 }
 
@@ -253,13 +223,15 @@ function cleanFuInter(obj) {
 
   // 1) Floating AI客服/通通 widget (`HomeFusion.fuchuangAdv_A8`)
   if (REMOVE_FLOAT) {
+    const fc = obj['HomeFusion.fuchuangAdv_A8'];
+    if (fc && Array.isArray(fc.advCntList) && fc.advCntList.length > 0) {
+      fc.advCntList = [];
+      modified = true;
+      log('fuInter: removed HomeFusion.fuchuangAdv_A8 floating widget');
+    }
+    // Defensive: clear any other fuchuangAdv_* keys if present
     for (const k of Object.keys(obj)) {
-      if (
-        k.indexOf('HomeFusion.fuchuangAdv') === 0 &&
-        obj[k] &&
-        Array.isArray(obj[k].advCntList) &&
-        obj[k].advCntList.length > 0
-      ) {
+      if (k.indexOf('HomeFusion.fuchuangAdv') === 0 && obj[k] && Array.isArray(obj[k].advCntList) && obj[k].advCntList.length > 0) {
         obj[k].advCntList = [];
         modified = true;
         log('fuInter: removed ' + k);
@@ -277,7 +249,7 @@ function cleanFuInter(obj) {
     }
   }
 
-  // 3) Bottom/side tab「送话费」promo icon override (`HomeFusion.bottomLabel.bottomMallKey`)
+  // 3) Bottom middle tab「送话费」promo icon override (`HomeFusion.bottomLabel.bottomMallKey`)
   if (REMOVE_HOME_PROMO) {
     const bl = obj['HomeFusion.bottomLabel'];
     if (bl && bl.bottomMallKey && Array.isArray(bl.bottomMallKey.bottomPicInfoVo) && bl.bottomMallKey.bottomPicInfoVo.length > 0) {
@@ -322,150 +294,8 @@ function cleanQuery517Active(obj) {
   return modified;
 }
 
-// ============================================================
-// My Page (我的页面) cleaners
-// ============================================================
-
-function cleanMyUnicomDate(obj) {
-  if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  let modified = false;
-  for (const k of ['tagTitle', 'tagLinkUrl', 'tagMaterialId', 'tagQkActId']) {
-    if (d[k]) {
-      d[k] = '';
-      modified = true;
-    }
-  }
-  if (modified) log('getMyUnicomDate: removed promo tag (e.g. 加二宽)');
-  return modified;
-}
-
-function cleanMyNewUserInfo(obj) {
-  if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  let modified = false;
-
-  // Right vertical GIF card (不换号 升套餐 / 赠1年会员)
-  if (Array.isArray(d.cardDatas) && d.cardDatas.length > 0) {
-    d.cardDatas = [];
-    modified = true;
-    log('newUserInfo: removed cardDatas (不换号升套餐/赠1年会员)');
-  }
-  // Bottom-left horizontal banner (限时赠1年视频会员 / 一键升级)
-  if (d.myPackagePackageZone) {
-    d.myPackagePackageZone = null;
-    modified = true;
-    log('newUserInfo: removed myPackagePackageZone (限时赠1年视频会员)');
-  }
-
-  return modified;
-}
-
-function cleanMyAggregateFloorConfig(obj) {
-  if ((!REMOVE_MY_PROMO && !REMOVE_RED_DOT) || !obj || !obj.data || typeof obj.data !== 'object') {
-    return false;
-  }
-  const d = obj.data;
-  let modified = false;
-
-  if (REMOVE_MY_PROMO && d.aggregateFloorMore) {
-    d.aggregateFloorMore = null;
-    modified = true;
-    log('aggregateFloorConfig: removed aggregateFloorMore (二宽>)');
-  }
-
-  const slots = ['couponCollectionCenter', 'myPacks', 'myOrder', 'browsingHistory', 'shoppingCart'];
-  for (const key of slots) {
-    const slot = d[key];
-    if (!slot || typeof slot !== 'object') continue;
-
-    if (REMOVE_RED_DOT) {
-      if (slot.redDotSwitch) {
-        slot.redDotSwitch = false;
-        modified = true;
-      }
-      if (slot.cornerMarkData && Object.keys(slot.cornerMarkData).length > 0) {
-        slot.cornerMarkData = {};
-        modified = true;
-      }
-    }
-
-    // Hide slots hijacked into promo ads (爆款套餐 / 省钱套餐) while keeping 领券中心/我的礼包/我的订单
-    if (REMOVE_MY_PROMO && (key === 'browsingHistory' || key === 'shoppingCart') && slot.queryGeneralResp) {
-      if (slot.configFlag !== false) {
-        slot.configFlag = false;
-        modified = true;
-        log('aggregateFloorConfig: disabled promo-hijacked slot ' + key + ' (' + (slot.iconName || '') + ')');
-      }
-    }
-  }
-
-  return modified;
-}
-
-function cleanMyDeviceInfo(obj) {
-  if (!obj || !obj.data || typeof obj.data !== 'object') return false;
-  if (REMOVE_MY_PROMO) {
-    obj.data = null;
-    log('getDeviceInfo: removed My Device phone promo card');
-    return true;
-  }
-  if (REMOVE_RED_DOT && obj.data.showRedDotFlag && obj.data.showRedDotFlag !== '0') {
-    obj.data.showRedDotFlag = '0';
-    log('getDeviceInfo: cleared red dot');
-    return true;
-  }
-  return false;
-}
-
-function cleanMyPrecisionActivity(obj) {
-  if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  if (Array.isArray(obj.data.goods) && obj.data.goods.length > 0) {
-    log('precisionKeyAndActivity: cleared ' + obj.data.goods.length + ' promo grid items (领权益/套餐升级等)');
-    obj.data.goods = [];
-    return true;
-  }
-  return false;
-}
-
-function cleanMyRecommend(obj) {
-  if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  let modified = false;
-  if (d.myRecommendShowFlag) { d.myRecommendShowFlag = false; modified = true; }
-  if (Array.isArray(d.pageList) && d.pageList.length > 0) { d.pageList = []; modified = true; }
-  if (modified) log('myRecommend: removed My Page recommendation cards');
-  return modified;
-}
-
-function cleanMyPoints(obj) {
-  if (!obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  let modified = false;
-  if (REMOVE_MY_PROMO) {
-    if (d.myPointsShowFlag) { d.myPointsShowFlag = false; modified = true; }
-    if (Array.isArray(d.goodsList) && d.goodsList.length > 0) { d.goodsList = []; modified = true; }
-  }
-  if (REMOVE_RED_DOT && d.myPointsRedShowFlag) {
-    d.myPointsRedShowFlag = false;
-    modified = true;
-  }
-  if (modified) log('myPoints: cleaned points promo & red dot');
-  return modified;
-}
-
-function cleanMyRingtone(obj) {
-  if (!REMOVE_MY_PROMO || !obj || !obj.data || typeof obj.data !== 'object') return false;
-  const d = obj.data;
-  let modified = false;
-  if (d.showFlag) { d.showFlag = false; modified = true; }
-  if (Array.isArray(d.goodsList) && d.goodsList.length > 0) { d.goodsList = []; modified = true; }
-  if (modified) log('myColorfulRingtone: removed ringtone GIF promo card');
-  return modified;
-}
-
 function cleanCopywritingAd(obj) {
-  if (!REMOVE_MY_PROMO || !obj || typeof obj !== 'object') return false;
+  if (!REMOVE_HOME_PROMO || !obj || typeof obj !== 'object') return false;
   if (!obj.data || (typeof obj.data === 'object' && Object.keys(obj.data).length === 0)) {
     return false;
   }
@@ -498,8 +328,6 @@ function handleResponse() {
     modified = cleanTopAdGet(obj);
   } else if (url.indexOf('/mobileService/activity/homePopUpActivityNew.htm') !== -1) {
     modified = cleanHomePopUp(obj);
-  } else if (url.indexOf('/mobileService/activity/getClientNoticeProIds.htm') !== -1) {
-    modified = cleanNoticeProIds(obj);
   } else if (url.indexOf('/clientIndex/v1/api/queryPushMessage') !== -1) {
     modified = cleanQueryPushMessage(obj);
   } else if (url.indexOf('/mobileserviceNine/api/v1/homeService/getCustomerManagerWindow') !== -1) {
@@ -516,22 +344,6 @@ function handleResponse() {
     modified = cleanServiceReminder(obj);
   } else if (url.indexOf('/clientIndex/v1/api/query517Active') !== -1) {
     modified = cleanQuery517Active(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/getMyUnicomDate') !== -1) {
-    modified = cleanMyUnicomDate(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/newUserInfo') !== -1) {
-    modified = cleanMyNewUserInfo(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/aggregateFloorConfig') !== -1) {
-    modified = cleanMyAggregateFloorConfig(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/getDeviceInfo') !== -1) {
-    modified = cleanMyDeviceInfo(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/precisionKeyAndActivity') !== -1) {
-    modified = cleanMyPrecisionActivity(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/myRecommend') !== -1) {
-    modified = cleanMyRecommend(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/myPoints') !== -1) {
-    modified = cleanMyPoints(obj);
-  } else if (url.indexOf('/clientMyPage/v1/api/myColorfulRingtone') !== -1) {
-    modified = cleanMyRingtone(obj);
   } else if (url.indexOf('/clientMyPage/v1/api/copywritingAdvertisement') !== -1) {
     modified = cleanCopywritingAd(obj);
   }
