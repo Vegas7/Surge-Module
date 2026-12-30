@@ -1,0 +1,39 @@
+#!name=中国联通去广告
+#!desc=清除中国联通 iOS 开屏广告、首页及「我的」页面右上角闪动推广图标、右侧悬浮「AI客服/通通」浮窗、首页弹窗、顶部「套餐待升级」推广背景图、服务提醒推广条、「年终大促/套餐试用送话费」卡片与底栏「送话费」推广图标。
+#!system=ios
+#!category=AdBlock
+#!arguments=removeSplash:true,removePopup:true,removeFloat:true,removeTopFlashIcon:true,removeHomeHeaderAd:true,removeHomePromo:true,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告与第三方开屏广告 SDK(默认 true)\nremovePopup: 去除首页弹窗、客户经理浮窗与公告推送弹窗(默认 true)\nremoveFloat: 去除首页右侧悬浮「AI客服 / 通通」浮窗组件(默认 true)\nremoveTopFlashIcon: 去除首页与「我的」页面右上角闪动 GIF 图标（如 10元/签到）(默认 true)\nremoveHomeHeaderAd: 去除首页顶部「您的套餐待升级」大背景推广横幅(默认 true)\nremoveHomePromo: 去除首页服务提醒推广条、「套餐试用送话费」卡片、底栏「送话费」图标及「我的」文案广告(默认 true)\ndebug: 输出脚本调试日志(默认 false)
+
+[Rule]
+# 阻止中国联通核心接口走 HTTP/3 (QUIC)，确保稳定 MITM
+AND,((DOMAIN,m.client.10010.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+# 拦截中国联通自家广告与日志统计域名
+DOMAIN,smartad.10010.com,REJECT-NO-DROP
+DOMAIN,ad.10010.com,REJECT-NO-DROP
+DOMAIN,m1.ad.10010.com,REJECT-NO-DROP
+DOMAIN,ad.admin.10010.com,REJECT-NO-DROP
+
+# 拦截中国联通接入的第三方开屏广告 SDK（穿山甲、优量汇、百度）
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+DOMAIN,toblog.ctobsnssdk.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN,sdk.e.qq.com,REJECT-NO-DROP
+DOMAIN,sdkquic.e.qq.com,REJECT-NO-DROP
+DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads.baidu.com,REJECT-NO-DROP
+
+[URL Rewrite]
+# 拦截经典开屏广告接口
+^https?:\/\/m\.client\.10010\.com\/uniAdmsInterface\/getWelcomeAd - reject-200
+
+[Script]
+# 净化开屏配置、首页弹窗、悬浮窗、右上角闪动图标与首页推广模块
+ChinaUnicom-AdBlock = type=http-response,pattern=^https:\/\/m\.client\.10010\.com\/(mobileService\/(customer\/getclientconfig\.htm|activity\/homePopUpActivityNew\.htm)|getDataFromService\?.*methodType=topAdGet|clientIndex\/(homefusion\/fuInter|v1\/api\/(navHome|serviceReminder|queryPushMessage|query517Active)|api\/v1\/index\/queryIndexCfig\/)|mobileserviceNine\/api\/v1\/(index\/queryCfig|homeService\/getCustomerManagerWindow)|clientMyPage\/v1\/api\/copywritingAdvertisement),requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/china-unicom-adblock.js,argument=removeSplash={{{removeSplash}}}&removePopup={{{removePopup}}}&removeFloat={{{removeFloat}}}&removeTopFlashIcon={{{removeTopFlashIcon}}}&removeHomeHeaderAd={{{removeHomeHeaderAd}}}&removeHomePromo={{{removeHomePromo}}}&debug={{{debug}}},timeout=15
+
+[MITM]
+hostname = %APPEND% m.client.10010.com
