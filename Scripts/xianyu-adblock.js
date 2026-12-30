@@ -159,7 +159,11 @@ function handleResponse() {
 
   // 3.3 首页右上签到 + 同城弹窗/悬浮球: mtop.taobao.idle.user.strategy.list
   else if (/\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i.test(url)) {
-    if (data && Array.isArray(data.strategies) && data.strategies.length > 0) {
+    if (cfg.removeHomeSign && cfg.removeLocalPopup) {
+      obj.data = {};
+      log("user.strategy.list: cleared all sign/popup strategies");
+      modified = true;
+    } else if (data && Array.isArray(data.strategies) && data.strategies.length > 0) {
       const before = data.strategies.length;
       data.strategies = data.strategies.filter((s) => {
         if (cfg.removeHomeSign && isSignStrategy(s)) return false;
@@ -308,32 +312,39 @@ function handleResponse() {
     }
   }
 
-  // 3.10 「我的」页面彩色推广卡片: mtop.idle.user.page.my.adapter
+  // 3.10 「我的」页面彩色推广卡片 & 猜你喜欢入口开关: mtop.idle.user.page.my.adapter
   else if (/\/gw\/mtop\.idle\.user\.page\.my\.adapter\//i.test(url)) {
-    if (
-      cfg.removeMyColorCards &&
-      data &&
-      data.container &&
-      Array.isArray(data.container.sections)
-    ) {
-      const before = data.container.sections.length;
-      data.container.sections = data.container.sections.filter((sec) => {
-        if (!sec || typeof sec !== "object") return true;
-        const tplName = String((sec.template && sec.template.name) || "");
-        const expArg1 = String((sec.exposureParam && sec.exposureParam.arg1) || "");
-        // 移除「神奇鱼塘 / 闲鱼游戏 / 免费短剧 / 现金签到」彩色互动卡片区块
-        if (expArg1 === "CardSection" || (!tplName && sec.item && (sec.item.card || sec.item.coin))) {
-          return false;
-        }
-        // 移除彩色回收估价推广卡片（my_fy26_recycle / RECYCLE_SPU）
-        if (/recycle/i.test(tplName) || expArg1 === "RECYCLE_SPU") {
-          return false;
-        }
-        return true;
-      });
-      if (data.container.sections.length !== before) {
-        log(`my.adapter: removed ${before - data.container.sections.length} color/promo card section(s)`);
+    if (data && typeof data === "object") {
+      // 关闭「我的」页面底部「猜你喜欢」标题与瀑布流容器（移除 ability 中的 "feeds"）
+      if (cfg.removeGuessLike && Array.isArray(data.ability) && data.ability.includes("feeds")) {
+        data.ability = data.ability.filter((a) => a !== "feeds");
+        log("my.adapter: removed 'feeds' from data.ability (hides Guess You Like header)");
         modified = true;
+      }
+      if (
+        cfg.removeMyColorCards &&
+        data.container &&
+        Array.isArray(data.container.sections)
+      ) {
+        const before = data.container.sections.length;
+        data.container.sections = data.container.sections.filter((sec) => {
+          if (!sec || typeof sec !== "object") return true;
+          const tplName = String((sec.template && sec.template.name) || "");
+          const expArg1 = String((sec.exposureParam && sec.exposureParam.arg1) || "");
+          // 移除「神奇鱼塘 / 闲鱼游戏 / 免费短剧 / 现金签到」彩色互动卡片区块
+          if (expArg1 === "CardSection" || (!tplName && sec.item && (sec.item.card || sec.item.coin))) {
+            return false;
+          }
+          // 移除彩色回收估价推广卡片（my_fy26_recycle / RECYCLE_SPU）
+          if (/recycle/i.test(tplName) || expArg1 === "RECYCLE_SPU") {
+            return false;
+          }
+          return true;
+        });
+        if (data.container.sections.length !== before) {
+          log(`my.adapter: removed ${before - data.container.sections.length} color/promo card section(s)`);
+          modified = true;
+        }
       }
     }
   }
