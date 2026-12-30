@@ -174,3 +174,21 @@
     - 移除「周年庆活动」「航司政策 / 一元惊喜」等推广活动卡片，完整保留搜索框、主/子金刚位（机票/火车/打车/酒店/航班雷达/值机/行程统计）、发现目的地、本地服务与机场概览。
   - 清除「领礼金」等营销推广红点（`rpid=1900001`，保留正常消息红点）。
   - 可选模块参数：`removeSplash`、`removePopup`、`removeTopBanner`、`removeTopGiftIcon`、`removeBottomCoupon`、`removeHomePromoCards`、`removeRedDotPromo`（默认均 `true`）、`debug`（默认 `false`）。
+
+### 闲鱼去广告
+- **模块文件**：`Modules/XianyuAdBlock.sgmodule`
+- **脚本文件**：`Scripts/xianyu-adblock.js`
+- **模块订阅链接**：
+  ```text
+  https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Modules/XianyuAdBlock.sgmodule
+  ```
+- **核心特性**：
+  - 清除开屏广告：清空 `mtop.taobao.idlecommerce.splash.ads` 与 `splash.async.ads` 的 `adMap` / `dspList` / `spaceIdMap`，并拦截阿里妈妈 `ifs.tanx.com` 及优量汇/穿山甲/百度开屏广告 SDK。
+  - 移除首页右上角签到 / 闲鱼币入口（`mtop.taobao.idle.user.strategy.list` 中的 `BIZ_IDLE_COIN_ENTRANCE_2` / `首页闲鱼币入口氛围`）及首页顶栏动图角标（`home.circle.list`）。
+  - 移除首页与同城/搜索信息流广告：精准剔除 `home.nextfresh`（`mamaAD` / `fish_home_advertise_card_d4` / `homeMultiBanner`）、`local.home`（`mamaAD` / `fuxi_biz_card` / `idlefish_local_feed2_marketing`）、`local.home.top` 活动推广卡及搜索结果广告，完整保留所有正常商品卡片（含 `fish_home_tags_item_card_d5` 与 `fish_home_feeds_commodity_card_2`）。
+  - 移除「我的」页面彩色卡片（`mtop.idle.user.page.my.adapter` 中的 `CardSection` 神奇鱼塘/闲鱼游戏/免费短剧/现金签到卡片及 `my_fy26_recycle` 回收估价卡），完整保留个人信息、我的交易与常用工具。
+  - 移除「我的」页面底部与商品推荐区「猜你喜欢」（`mtop.taobao.idle.item.buy.feeds` / `item.recommend.list` / `playboy.recommend`）。
+  - 移除同城页面弹窗与通用悬浮球（`user.strategy.list` & `user.strategy.get` 中的 `FLOAT_LAYER` / `MODAL` / `闲鱼同城首页-POP-通用悬浮球` 及 `activity.query` / `bubble.show`）。
+  - 移除同城边栏红色文字角标（`mtop.taobao.idle.local.near.by.corner.info`）与搜索框底纹热词（`idlemtopsearch.search.shade`）。
+  - 仅针对闲鱼 `appkey=12431167` 拦截明文 AMDC 调度（零干扰淘宝/大麦/闪购/高德），配合 `acs.m.goofish.com` / `g-acs.m.goofish.com` QUIC 与非 TLS `0-RTT` 降级及 `zstd` 剥离，实现稳定纯域名 MITM。
+  - 可选模块参数：`removeSplash`、`removeHomeSign`、`removeFeedAds`、`removeMyColorCards`、`removeGuessLike`、`removeLocalPopup`、`removeLocalRedTag`、`removeSearchShade`（默认均 `true`）、`debug`（默认 `false`）。

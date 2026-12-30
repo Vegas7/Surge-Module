@@ -1,0 +1,48 @@
+#!name=闲鱼去广告
+#!desc=清除闲鱼 iOS 开屏广告、首页右上签到/闲鱼币入口、首页与同城/搜索信息流广告、我的页面彩色推广卡片（鱼塘/游戏/短剧/签到/回收估价）、我的页面与商品页猜你喜欢、同城页面弹窗/悬浮球、同城边栏红字角标以及搜索底纹热词。
+#!system=ios
+#!category=AdBlock
+#!arguments=removeSplash:true,removeHomeSign:true,removeFeedAds:true,removeMyColorCards:true,removeGuessLike:true,removeLocalPopup:true,removeLocalRedTag:true,removeSearchShade:true,debug:false
+#!arguments-desc=removeSplash: 去除开屏广告（含异步开屏与优量汇/穿山甲等第三方开屏 SDK）(默认 true)\nremoveHomeSign: 移除首页右上角「签到 / 闲鱼币」入口与顶部动图角标(默认 true)\nremoveFeedAds: 移除首页、同城、上新、社区及搜索结果中的信息流广告与推广横幅(默认 true)\nremoveMyColorCards: 移除「我的」页面彩色互动/赚钱/短剧/签到卡片及回收估价推广卡(默认 true)\nremoveGuessLike: 移除「我的」页面底部与商品推荐区的「猜你喜欢」瀑布流(默认 true)\nremoveLocalPopup: 移除同城/首页弹窗、通用悬浮球（POP）与气泡弹窗(默认 true)\nremoveLocalRedTag: 移除底栏/边栏「同城」红色角标文字及标签红点(默认 true)\nremoveSearchShade: 清除搜索框底纹推广词与热搜热点(默认 true)\ndebug: 输出脚本调试日志(默认 false)
+
+[Rule]
+# 阻止闲鱼 MTOP 网关走 HTTP/3 (QUIC)，确保稳定回退标准 HTTPS
+AND,((DOMAIN,acs.m.goofish.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+AND,((DOMAIN,g-acs.m.goofish.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+# 阻止闲鱼 MTOP 网关走非 TLS 私有 0-RTT 协议（域名通道）
+AND,((DOMAIN,acs.m.goofish.com),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,g-acs.m.goofish.com),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+
+# 放行阿里 ACCS 推送长连接网段（避免重连刷屏）
+AND,((IP-CIDR,59.82.120.0/22,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),DIRECT
+
+# 阻断阿里系本地缓存裸 IP 的非 TLS 私有 0-RTT TCP 连接（标准 HTTPS 流量不受影响）
+AND,((IP-CIDR,59.82.0.0/16,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,106.11.0.0/16,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,203.119.128.0/17,no-resolve),(DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+
+# 拦截阿里妈妈曝光及第三方开屏广告 SDK（含实测优量汇 ylh）
+DOMAIN,ifs.tanx.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN,sdk.e.qq.com,REJECT-NO-DROP
+DOMAIN,sdkquic.e.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+DOMAIN,mobads.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
+
+[Script]
+# 仅针对闲鱼 appkey=12431167 拦截 AMDC 调度，防止下发裸 IP / QUIC / 0-RTT（不干扰淘宝/大麦/闪购/高德）
+Xianyu-AMDC-Req = type=http-request,pattern=^https?:\/\/[^\/]+\/amdc\/mobileDispatch,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/xianyu-adblock.js,argument=debug={{{debug}}},timeout=10
+
+# 剥离 MTOP 请求头的 zstd 编码，确保 Surge 自动解压 gzip 明文给响应脚本处理
+Xianyu-Strip-Zstd = type=http-request,pattern=^https:\/\/(acs|g-acs)\.m\.goofish\.com\/gw\/(mtop\.(taobao\.(idlecommerce\.splash\.(ads|async\.ads)|idlehome\.(home\.(nextfresh|circle\.list|community|newitem\.page)|widget\.refresh\.get)|idle\.(user\.strategy\.(list|get)|activity\.query|bubble\.show|local\.(near\.by\.corner\.info|home(\.top)?|flow\.plat\.section)|item\.(buy\.feeds|recommend\.list)|playboy\.recommend)|idlemtopsearch\.(search(\.(shade|discover))?|item\.search\.activate))|idle\.(user\.page\.my\.adapter|ad\.expose)))\/,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/xianyu-adblock.js,argument=debug={{{debug}}},timeout=10
+
+# 净化开屏、首页右上签到、信息流广告、我的页面彩色卡片与猜你喜欢、同城弹窗与边栏红字、搜索底纹
+Xianyu-AdBlock = type=http-response,pattern=^https:\/\/(acs|g-acs)\.m\.goofish\.com\/gw\/(mtop\.(taobao\.(idlecommerce\.splash\.(ads|async\.ads)|idlehome\.(home\.(nextfresh|circle\.list|community|newitem\.page)|widget\.refresh\.get)|idle\.(user\.strategy\.(list|get)|activity\.query|bubble\.show|local\.(near\.by\.corner\.info|home(\.top)?|flow\.plat\.section)|item\.(buy\.feeds|recommend\.list)|playboy\.recommend)|idlemtopsearch\.(search(\.(shade|discover))?|item\.search\.activate))|idle\.(user\.page\.my\.adapter|ad\.expose)))\/,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/Vegas7/Surge-Module/main/Scripts/xianyu-adblock.js,argument=removeSplash={{{removeSplash}}}&removeHomeSign={{{removeHomeSign}}}&removeFeedAds={{{removeFeedAds}}}&removeMyColorCards={{{removeMyColorCards}}}&removeGuessLike={{{removeGuessLike}}}&removeLocalPopup={{{removeLocalPopup}}}&removeLocalRedTag={{{removeLocalRedTag}}}&removeSearchShade={{{removeSearchShade}}}&debug={{{debug}}},timeout=20
+
+[MITM]
+hostname = %APPEND% acs.m.goofish.com, g-acs.m.goofish.com
