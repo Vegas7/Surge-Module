@@ -2,7 +2,7 @@
 #!desc=移除滴滴出行首页下方的靠谱租车、热门活动推荐、省心包车、滴滴机票、滴滴酒店、轮播横幅（如上滴滴订门票）、开屏与运营弹窗广告，并拦截广告追踪域名。
 #!author=Vegas7
 #!homepage=https://github.com/Vegas7/Surge-Module
-#!category=去广告
+#!category=AdBlock
 #!arguments=removeAllHomeDown:true,removeBanner:true,debug:false
 #!arguments-desc=removeAllHomeDown: 是否自动屏蔽首页下方所有 homedown_* 推广板块（true/false，默认 true）\nremoveBanner: 是否同时清除首页运营横幅广告 communicate_card（true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
 

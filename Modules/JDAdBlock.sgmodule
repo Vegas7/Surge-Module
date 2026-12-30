@@ -2,7 +2,7 @@
 #!desc=京东去广告与界面净化模块。默认轻量流畅模式（privateTcpPolicy=DIRECT，首页滑动零卡顿，仅屏蔽广告追踪域名与部分 HTTPS 接口）；将参数 privateTcpPolicy 改为 REJECT-NO-DROP 可开启完整去广告（移除开屏、首页推广/中部卡片、我的页调研/点评/盲盒/推荐、消息底部推荐并静音「逛」，但首页翻页会有约 1 秒私有协议重试延迟）。
 #!author=Vegas7
 #!homepage=https://github.com/Vegas7/Surge-Module
-#!category=去广告
+#!category=AdBlock
 #!arguments=privateTcpPolicy:DIRECT,removeSplash:true,removeHomeTopRight:true,removeHomeMiddle:true,removeMySurvey:true,removeMyPromo:true,removeMyRecommend:true,muteGuangTab:true,removeMsgRecommend:true,debug:false
 #!arguments-desc=privateTcpPolicy: 京东私有非 HTTPS 通道策略（DIRECT=默认轻量流畅模式；REJECT-NO-DROP=完整去广告模式）。填 DIRECT 时首页下滑丝滑无卡顿，但仅屏蔽广告追踪域名及少量走 HTTPS 的接口，开屏与首页/我的/消息页面净化不会生效；填 REJECT-NO-DROP 时强制回退 HTTPS 使全部界面净化生效，但京东客户端每次翻页都会重试私有通道，会导致首页下拉加载多约 1 秒停顿\nremoveSplash: 是否屏蔽开屏广告（需完整模式生效，true/false，默认 true）\nremoveHomeTopRight: 是否移除首页右上角推广轮换小模块（需完整模式生效，true/false，默认 true）\nremoveHomeMiddle: 是否移除首页中部图标栏与推广卡片（秒杀图标栏/国补/品质生活/9.9包邮/直播/大促横幅，需完整模式生效，true/false，默认 true）\nremoveMySurvey: 是否移除「我的」页面「邀您来调研」悬浮框（需完整模式生效，true/false，默认 true）\nremoveMyPromo: 是否移除「我的」页面左上角点评条与新年购物季/签到开盲盒推广卡（需完整模式生效，true/false，默认 true）\nremoveMyRecommend: 是否移除「我的」页面底部「为你推荐 / 潮流好货」模块（需完整模式生效，true/false，默认 true）\nmuteGuangTab: 是否静音底部工具栏「逛」模块（关闭红点、角标、动效与预加载，true/false，默认 true）\nremoveMsgRecommend: 是否移除「消息」页面底部可上下拉的推荐内容（需完整模式生效，true/false，默认 true）\ndebug: 是否在 Surge 脚本日志中输出净化调试信息（true/false，默认 false）
 

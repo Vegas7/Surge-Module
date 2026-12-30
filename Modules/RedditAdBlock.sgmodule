@@ -2,7 +2,7 @@
 #!desc=移除 Reddit 首页信息流（含 GraphQL @defer multipart 流式响应）、子版块、搜索及帖子评论区（ConversationAdFeedUnit）推广广告，并拦截广告曝光追踪与归因 SDK。
 #!author=Vegas7
 #!homepage=https://github.com/Vegas7/Surge-Module
-#!category=去广告
+#!category=AdBlock
 #!arguments=unblockNsfw:false,debug:false
 #!arguments-desc=unblockNsfw: 是否同时解除 NSFW 内容限制提示（true/false，默认 false）\ndebug: 是否在 Surge 脚本日志中输出去广告调试信息（true/false，默认 false）
 
